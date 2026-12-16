@@ -127,6 +127,15 @@
       "soundSpeedHelp": "Réglez la vitesse de propagation des ondes sonores.",
       "emittedFrequency": "Fréquence émise",
       "emittedFrequencyHelp": "Réglez la fréquence de la source sonore."
+    },
+    "responses": {
+      "scenarioChanged": "Scénario changé pour {{scenario}}. Fréquence observée {{observed}} hertz.",
+      "simulationPlaying": "Simulation en cours.",
+      "simulationPaused": "Simulation en pause.",
+      "sourceSelected": "Source sonore sélectionnée.",
+      "observerSelected": "Observateur sélectionné.",
+      "microphoneEnabled": "Microphone activé.",
+      "microphoneDisabled": "Microphone désactivé."
     }
   },
   "preferences": {

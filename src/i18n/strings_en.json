@@ -127,6 +127,15 @@
       "soundSpeedHelp": "Adjust how fast sound waves travel.",
       "emittedFrequency": "Emitted frequency",
       "emittedFrequencyHelp": "Adjust the frequency of the sound source."
+    },
+    "responses": {
+      "scenarioChanged": "Scenario changed to {{scenario}}. Observed frequency {{observed}} hertz.",
+      "simulationPlaying": "Simulation playing.",
+      "simulationPaused": "Simulation paused.",
+      "sourceSelected": "Sound source selected.",
+      "observerSelected": "Observer selected.",
+      "microphoneEnabled": "Microphone enabled.",
+      "microphoneDisabled": "Microphone disabled."
     }
   },
   "preferences": {

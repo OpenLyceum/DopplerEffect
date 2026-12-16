@@ -9,13 +9,16 @@ import {
   type ProfileColorProperty,
   Property,
   ResetAllButton,
+  roundSymmetric,
   Text,
   TimeControlNode,
   type TReadOnlyProperty,
   Vector2,
 } from "scenerystack";
 import { type EmptySelfOptions, optionize } from "scenerystack/phet-core";
+import { StringUtils } from "scenerystack/phetcommon";
 import { ScreenView, type ScreenViewOptions } from "scenerystack/sim";
+import { Utterance } from "scenerystack/utterance-queue";
 import {
   FLAT_RESET_ALL_BUTTON_OPTIONS,
   TIME_CONTROL_SPEED_RADIO_OPTIONS,
@@ -504,6 +507,55 @@ export class DopplerEffectScreenView extends ScreenView {
         pdomOrder: [this.objectLayer, this.controlLayer],
       }),
     );
+
+    // ── Accessibility: context responses ──────────────────────────────────────
+    const a11yResponses = StringManager.getInstance().getA11yStrings().responses;
+    const scenarioUtterance = new Utterance();
+    const onScenarioChange = (scenario: Scenario) => {
+      scenarioUtterance.alert = StringUtils.fillIn(a11yResponses.scenarioChangedStringProperty.value, {
+        scenario: scenario.displayNameProperty.value,
+        observed: roundSymmetric(this.model.observedFrequencyProperty.value),
+      });
+      this.addAccessibleContextResponse(scenarioUtterance);
+    };
+    this.model.scenarioProperty.lazyLink(onScenarioChange);
+
+    const playUtterance = new Utterance();
+    const onPlayChange = (isPlaying: boolean) => {
+      playUtterance.alert = isPlaying
+        ? a11yResponses.simulationPlayingStringProperty.value
+        : a11yResponses.simulationPausedStringProperty.value;
+      this.addAccessibleContextResponse(playUtterance);
+    };
+    this.model.playProperty.lazyLink(onPlayChange);
+
+    const selectionUtterance = new Utterance();
+    const onSelectionChange = (selected: "source" | "observer") => {
+      selectionUtterance.alert =
+        selected === "source"
+          ? a11yResponses.sourceSelectedStringProperty.value
+          : a11yResponses.observerSelectedStringProperty.value;
+      this.addAccessibleContextResponse(selectionUtterance);
+    };
+    this.selectedObjectProperty.lazyLink(onSelectionChange);
+
+    const microphoneUtterance = new Utterance();
+    const onMicrophoneChange = (enabled: boolean) => {
+      microphoneUtterance.alert = enabled
+        ? a11yResponses.microphoneEnabledStringProperty.value
+        : a11yResponses.microphoneDisabledStringProperty.value;
+      this.addAccessibleContextResponse(microphoneUtterance);
+    };
+    this.model.microphoneEnabledProperty.lazyLink(onMicrophoneChange);
+
+    this.addDisposable({
+      dispose: () => {
+        this.model.scenarioProperty.unlink(onScenarioChange);
+        this.model.playProperty.unlink(onPlayChange);
+        this.selectedObjectProperty.unlink(onSelectionChange);
+        this.model.microphoneEnabledProperty.unlink(onMicrophoneChange);
+      },
+    });
   }
 
   /**
