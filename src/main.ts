@@ -35,6 +35,8 @@ onReadyToLaunch(() => {
 
   const screens = [
     new DopplerEffectScreen({
+      // The screen name Property updates automatically when the locale changes
+      name: stringManager.getScreenNames().simStringProperty,
       preferences: dopplerEffectPreferences,
       tandem: Tandem.ROOT.createTandem("simScreen"),
       backgroundColorProperty: DopplerEffectColors.backgroundColorProperty,

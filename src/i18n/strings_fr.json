@@ -1,5 +1,8 @@
 {
   "title": "Effet Doppler-Fizeau",
+  "screens": {
+    "sim": "Effet Doppler-Fizeau"
+  },
   "controls": {
     "values": "Valeurs",
     "velocityArrows": "Flèches de vitesse",

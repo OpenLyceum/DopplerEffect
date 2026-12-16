@@ -1,5 +1,8 @@
 {
   "title": "Doppler Effect",
+  "screens": {
+    "sim": "Doppler Effect"
+  },
   "controls": {
     "values": "Values",
     "velocityArrows": "Velocity Arrows",

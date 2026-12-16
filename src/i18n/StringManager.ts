@@ -144,6 +144,12 @@ export class StringManager {
     return stringProperties.titleStringProperty;
   }
 
+  public getScreenNames() {
+    return {
+      simStringProperty: stringProperties.screens.simStringProperty,
+    };
+  }
+
   /**
    * Accessibility (Interactive Description) StringProperties: the screen-summary
    * regions and the live current-details template. See the shared OpenLyceum

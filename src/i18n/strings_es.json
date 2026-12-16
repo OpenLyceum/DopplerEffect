@@ -1,5 +1,8 @@
 {
   "title": "Efecto Doppler",
+  "screens": {
+    "sim": "Efecto Doppler"
+  },
   "controls": {
     "values": "Valores",
     "velocityArrows": "Flechas de velocidad",
