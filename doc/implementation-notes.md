@@ -10,16 +10,25 @@ runs in model space (metres, seconds); the view applies a fixed `ModelViewTransf
 center, inverted y).
 
 ```
+src/DopplerEffectConstants.ts   PHYSICS, SCALE, WAVE, WAVEFORM, MOVEMENT_BOUNDS, TRAIL
+src/DopplerEffectColors.ts      source green, observer purple (avoid redshift/blueshift confusion)
+src/preferences/
+  ├─ DopplerEffectPreferencesModel.ts    microphoneEnabledProperty, singleKeyShortcutsEnabledProperty
+  ├─ DopplerEffectPreferencesNode.ts     Preferences → Simulation controls
+  └─ dopplerEffectQueryParameters.ts     ?microphoneEnabled (default false), ?singleKeyShortcuts (default true)
+
+src/doppler-effect/DopplerEffectScreen.ts
 src/doppler-effect/model/
-  ├─ DopplerEffectModel.ts     coordinator: step, reset, scenarios, time reversal
+  ├─ DopplerEffectModel.ts     coordinator: step, reset, Scenario / SCENARIO_CONFIGS, time reversal
   ├─ MovableObject.ts          position, velocity, moving flag, trail history
+  ├─ Wave.ts                   Wavefront data type
   ├─ WaveGenerator.ts          emit fronts, expand radius, detect microphone crossing
   ├─ DopplerCalculator.ts      f_obs, findObservedSignal (pure physics helpers)
-  ├─ WaveformManager.ts        emitted/observed samples on a fixed time grid → graph data
-  └─ DopplerEffectConstants.ts PHYSICS, SCALE, WAVE, WAVEFORM, scenarios
+  └─ WaveformManager.ts        emitted/observed samples on a fixed time grid → graph data
 
 src/doppler-effect/view/
   ├─ DopplerEffectScreenView.ts   layers: wave, object, graph, control
+  ├─ DopplerEffectHotkeyData.ts, DopplerEffectKeyboardHelpContent.ts, DopplerEffectScreenSummaryContent.ts
   ├─ managers/
   │   ├─ WaveManager.ts           draws expanding circles from model.waves
   │   ├─ DragHandlerManager.ts    pointer drag source/observer/mic
@@ -29,10 +38,6 @@ src/doppler-effect/view/
   │   ├─ ControlPanelNode.ts, GridNode.ts, VectorDisplay.ts, …
   │   └─ TrailPath.ts             motion trails (age + count limits)
   └─ utils/Sound.ts               Web Audio playback from observed frequency
-
-src/doppler-effect/DopplerEffectScreen.ts
-src/preferences/ DopplerEffectPreferencesModel, dopplerEffectQueryParameters
-src/DopplerEffectColors.ts     source green, observer purple (avoid redshift/blueshift confusion)
 ```
 
 Data flows Model → View through AXON `Property` objects and `model.waves` (`ObservableArray`). User
@@ -67,7 +72,8 @@ drags update `MovableObject` position Properties on the model.
 - `step(dt)` applies `modelDt = dt · SCALE.TIME · timeSpeed`, updates positions, generates/ages waves,
   runs Doppler + waveform update, sets `waveDetectedProperty` for the mic.
 - `WaveManager` reads `waves` ObservableArray; no physics in the view.
-- `Sound.ts` plays the synthesized microphone click (tambo `SoundGenerator`, muted by the sim sound toggle).
+- `Sound.ts` plays the synthesized microphone click (tambo `SoundGenerator`, muted by the sim sound toggle); `src/main.ts` enables `audioOptions: { supportsSound: true }` so sound controls also appear in the Preferences → Audio tab.
+- **Preferences & keyboard help.** Preferences → Simulation exposes `microphoneEnabled` (default `false`) and `singleKeyShortcuts` (default `true`, WCAG 2.1.4). `DopplerEffectKeyboardHelpContent.ts` renders the `DopplerEffectHotkeyData`-driven sections alongside `SliderControlsKeyboardHelpSection`, `TimeControlsKeyboardHelpSection` (documenting `TimeControlNode`'s global Alt+K play/pause alongside Space), `ComboBoxKeyboardHelpSection`, and `BasicActionsKeyboardHelpSection`.
 - Colors documented in `DopplerEffectColors.ts` to avoid conflating UI colours with shift terminology.
 
 ## Disposal conventions
@@ -76,12 +82,15 @@ The model, the screen view, and every node in it (drag listeners, `DerivedProper
 
 ## Testing
 
-`npm test` (vitest, `--expose-gc`):
+Requires Node 26 (`engines.node` / `devEngines.runtime`). `npm test` (vitest, `--expose-gc`):
 
 - `tests/DopplerCalculator.test.ts` — Doppler formula and arrival-time logic
 - `tests/DopplerEffectModel.test.ts` — scenario switching, mic once-per-front, bounds, subsonic clamp, history, step-back
 - `tests/WaveGenerator.test.ts` — emission cadence, aging, crossing detection
-- `tests/memory-leak.test.ts` — fleet WeakRef/GC regression
+- `tests/WaveformManager.test.ts` — fixed-grid waveform sampling, phase interpolation, rewind/pruning
+- `tests/memory-leak.test.ts` — WeakRef/GC regression for `DopplerCalculator`, `DopplerEffectModel` (with and without preferences, plus wave release on `reset()`), and `WaveManager` removed wave nodes
+
+Additional suites: `npm run check:architecture`, `npm run check:unused`, `npm run test:soak` (`tests/soak/headless.soak.ts`, `tests/soak/browser.spec.ts`), and `npm run test:fuzz` / `npm run test:fuzz:quick` (`tests/fuzz/fuzz.spec.ts`).
 
 ## Multi-screen simulations
 

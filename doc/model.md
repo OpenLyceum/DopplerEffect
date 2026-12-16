@@ -29,11 +29,11 @@ Model space uses **metres** and **seconds**; the view maps to screen coordinates
 
 | Quantity | Symbol | Units | Notes |
 |---|---|---|---|
-| Sound speed | c | m/s | Uniform medium (default 343 m/s; user adjustable) |
-| Source position / velocity | **x**_s, **v**_s | m, m/s | Green source icon |
-| Observer position / velocity | **x**_o, **v**_o | m, m/s | Purple observer icon |
+| Sound speed | c | m/s | Uniform medium (default 343 m/s; range 171.5 – 686 m/s) |
+| Source position / velocity | **x**_s, **v**_s | m, m/s | Green source icon; speed clamped to 0.9·c |
+| Observer position / velocity | **x**_o, **v**_o | m, m/s | Purple observer icon; speed clamped to 0.9·c |
 | Microphone position | **x**_m | m | Optional listening point (can differ from observer) |
-| Emitted frequency | f₀ | Hz | Tone at the source |
+| Emitted frequency | f₀ | Hz | Tone at the source (default 4 Hz; range 0.8 – 8 Hz) |
 | Observed frequency | f | Hz | At observer from Doppler formula |
 | Simulation time | t | s | Advances when play is on |
 | Wave radius | r | m | Distance front has traveled since emission |
@@ -86,8 +86,8 @@ during a step) for audible clicks, independent of the main observer readout.
 - **Non-relativistic** classical acoustics; no electromagnetic Doppler or relativistic corrections.
 - **Single uniform medium** with constant *c* (no wind, temperature gradients, or attenuation with distance).
 - **Point source** and **point observer**; no directivity, diffraction, or standing-room reverberation.
-- No **shock-wave (Mach cone)** rendering when |**v**_s| > *c*; formula still evaluated but physics is
-  not modeled in that regime.
+- **Strictly subsonic** — source and observer speeds are clamped to `0.9·c` (including when *c* is
+  lowered), so the simulation does not enter the supersonic / shock-wave (Mach cone) regime.
 - Time reversal restores source/observer kinematics and rebuilds wave radii from history — approximate
   if *c* changed during a wave's lifetime.
 
