@@ -8,7 +8,7 @@
  * speeds and separation that the Values overlay shows).
  *
  * Follows the OpenLyceum accessibility convention; see the canonical
- * SceneryStackTemplate/DopplerEffectScreenSummaryContent.ts.
+ * SceneryStackTemplate/src/sim-screen/view/SimScreenSummaryContent.ts.
  */
 
 import { DerivedProperty } from "scenerystack/axon";

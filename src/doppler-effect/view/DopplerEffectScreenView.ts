@@ -486,8 +486,19 @@ export class DopplerEffectScreenView extends ScreenView {
 
     // ── Accessibility: keyboard / reading traversal order ───────────────────────
     // Make Tab/reading order deterministic: the play-area objects (draggable
-    // source and observer) before the controls. ScreenView throws if you set
-    // pdomOrder on itself, so use a wrapper Node.
+    // source and observer) before the controls, with Reset All last in the
+    // control layer without changing visual z-order. ScreenView throws if you
+    // set pdomOrder on itself, so use a wrapper Node.
+    this.controlLayer.pdomOrder = [
+      this.statusDisplayNode,
+      this.controlPanel,
+      scenarioComboBoxNode,
+      listParentNode,
+      scaleMarkNode,
+      timeControlNode,
+      this.keyboardShortcutsNode,
+      resetAllButtonNode,
+    ];
     this.addChild(
       new Node({
         pdomOrder: [this.objectLayer, this.controlLayer],
