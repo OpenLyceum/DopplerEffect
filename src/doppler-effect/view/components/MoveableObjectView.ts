@@ -13,6 +13,7 @@ import {
   type TReadOnlyProperty,
   type Vector2,
 } from "scenerystack";
+import { Shape } from "scenerystack/kite";
 import type { PositionHistoryPoint } from "../../model/DopplerEffectModel.js";
 import { TrailPath } from "./TrailPath.js";
 import { VectorDisplay } from "./VectorDisplay.js";
@@ -63,6 +64,7 @@ export class MoveableObjectView extends Node {
       fill: options.fillColorProperty,
       cursor: "pointer",
       tagName: "button",
+      focusHighlight: Shape.circle(0, 0, options.radius + MOUSE_AREA_DILATION),
       accessibleName: options.accessibleName,
     });
     // The drawn circle is small; a larger target makes it easy to grab by touch.
