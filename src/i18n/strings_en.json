@@ -59,34 +59,7 @@
       "perpendicular": "Perpendicular motion"
     },
     "toggleMotionTrails": "Toggle motion trails that show object paths.",
-    "toggleMicrophone": "Toggle the microphone",
-    "a11y": {
-      "objectSelection": {
-        "selectSource": "Press the S key to select the sound source, then move it with the arrow keys.",
-        "selectObserver": "Press the O key to select the observer, then move it with the arrow keys.",
-        "moveObject": "Use the arrow keys to move the selected object in any direction. W, A and D also move it up, left and right; S selects the source, so use the Down arrow to move down."
-      },
-      "controls": {
-        "pauseResume": "Press Space to pause or resume the simulation.",
-        "reset": "Press the R key to reset the entire simulation to its initial state.",
-        "toggleHelp": "Press the H key to show or hide this help dialog."
-      },
-      "adjust": {
-        "frequency": "Press + or - to increase or decrease the emitted sound frequency.",
-        "soundSpeed": "Press . (period) to increase or , (comma) to decrease the speed of sound."
-      },
-      "scenarioKeys": {
-        "freePlay": "Use number keys 0-6 to load different scenarios: 0 for free play, 1 for source approaching, 2 for source receding, 3 for observer approaching, 4 for observer receding, 5 for same direction motion, and 6 for perpendicular motion.",
-        "sourceApproaching": "Press 1 to see the source approaching a stationary observer.",
-        "sourceReceding": "Press 2 to see the source moving away from a stationary observer.",
-        "observerApproaching": "Press 3 to see the observer approaching a stationary source.",
-        "observerReceding": "Press 4 to see the observer moving away from a stationary source.",
-        "sameDirection": "Press 5 to see both objects moving in the same direction.",
-        "perpendicular": "Press 6 to see objects moving perpendicular to each other."
-      },
-      "toggleMotionTrails": "Press the T key to show or hide the motion trails that track object movement.",
-      "toggleMicrophone": "Press the M key to enable or disable the microphone that produces clicks."
-    }
+    "toggleMicrophone": "Toggle the microphone"
   },
   "scenarios": {
     "freePlay": "Free Play",
@@ -98,44 +71,73 @@
     "perpendicular": "Perpendicular Motion"
   },
   "a11y": {
-    "screenSummary": {
-      "playArea": "The play area shows a sound source and an observer that can be dragged around. Circular wave fronts spread out from the source, and a graph displays the emitted and observed waveforms.",
-      "controlArea": "The controls set the emitted frequency and sound speed, choose preset scenarios, toggle the velocity arrows, line of sight, motion trails, grid, and microphone, and play or pause the simulation. A Reset All button returns the simulation to its starting state.",
-      "interactionHint": "Drag the source or observer, or load a scenario, then watch how their motion changes the observed frequency."
-    },
-    "currentDetails": "Emitted frequency {{emitted}} hertz, observed frequency {{observed}} hertz. The simulation is {{state}}. The source moves at {{sourceSpeed}} meters per second and the observer at {{observerSpeed}} meters per second, {{distance}} meters apart.",
-    "playingLabel": "playing",
-    "pausedLabel": "paused",
-    "controls": {
-      "soundSource": "Sound source",
-      "observer": "Observer",
-      "scenarioSelector": "Scenario selector",
-      "microphone": "Microphone — drag to reposition",
-      "grid": "Grid lines showing distance scale",
-      "frequencyGraphs": "Frequency graphs",
-      "statusInformation": "Status information",
-      "controlPanel": "Control panel",
-      "resetSimulation": "Reset simulation",
-      "scaleMark": "Scale marker showing 1000 meters",
-      "simulationSpeed": "Simulation speed control",
-      "keyboardShortcuts": "Keyboard shortcuts help",
-      "playPauseStart": "Play",
-      "playPauseEnd": "Pause",
-      "stepForward": "Step forward",
-      "stepBackward": "Step backward",
-      "soundSpeed": "Sound speed",
-      "soundSpeedHelp": "Adjust how fast sound waves travel.",
-      "emittedFrequency": "Emitted frequency",
-      "emittedFrequencyHelp": "Adjust the frequency of the sound source."
-    },
-    "responses": {
-      "scenarioChanged": "Scenario changed to {{scenario}}. Observed frequency {{observed}} hertz.",
-      "simulationPlaying": "Simulation playing.",
-      "simulationPaused": "Simulation paused.",
-      "sourceSelected": "Sound source selected.",
-      "observerSelected": "Observer selected.",
-      "microphoneEnabled": "Microphone enabled.",
-      "microphoneDisabled": "Microphone disabled."
+    "sim": {
+      "screenSummary": {
+        "playArea": "The play area shows a sound source and an observer that can be dragged around. Circular wave fronts spread out from the source, and a graph displays the emitted and observed waveforms.",
+        "controlArea": "The controls set the emitted frequency and sound speed, choose preset scenarios, toggle the velocity arrows, line of sight, motion trails, grid, and microphone, and play or pause the simulation. A Reset All button returns the simulation to its starting state.",
+        "interactionHint": "Drag the source or observer, or load a scenario, then watch how their motion changes the observed frequency."
+      },
+      "currentDetails": "Emitted frequency {{emitted}} hertz, observed frequency {{observed}} hertz. The simulation is {{state}}. The source moves at {{sourceSpeed}} meters per second and the observer at {{observerSpeed}} meters per second, {{distance}} meters apart.",
+      "playingLabel": "playing",
+      "pausedLabel": "paused",
+      "controls": {
+        "soundSource": "Sound source",
+        "observer": "Observer",
+        "scenarioSelector": "Scenario selector",
+        "microphone": "Microphone — drag to reposition",
+        "grid": "Grid lines showing distance scale",
+        "frequencyGraphs": "Frequency graphs",
+        "statusInformation": "Status information",
+        "controlPanel": "Control panel",
+        "resetSimulation": "Reset simulation",
+        "scaleMark": "Scale marker showing 1000 meters",
+        "simulationSpeed": "Simulation speed control",
+        "keyboardShortcuts": "Keyboard shortcuts help",
+        "playPauseStart": "Play",
+        "playPauseEnd": "Pause",
+        "stepForward": "Step forward",
+        "stepBackward": "Step backward",
+        "soundSpeed": "Sound speed",
+        "soundSpeedHelp": "Adjust how fast sound waves travel.",
+        "emittedFrequency": "Emitted frequency",
+        "emittedFrequencyHelp": "Adjust the frequency of the sound source."
+      },
+      "responses": {
+        "scenarioChanged": "Scenario changed to {{scenario}}. Observed frequency {{observed}} hertz.",
+        "simulationPlaying": "Simulation playing.",
+        "simulationPaused": "Simulation paused.",
+        "sourceSelected": "Sound source selected.",
+        "observerSelected": "Observer selected.",
+        "microphoneEnabled": "Microphone enabled.",
+        "microphoneDisabled": "Microphone disabled."
+      },
+      "keyboardHelp": {
+        "objectSelection": {
+          "selectSource": "Press the S key to select the sound source, then move it with the arrow keys.",
+          "selectObserver": "Press the O key to select the observer, then move it with the arrow keys.",
+          "moveObject": "Use the arrow keys to move the selected object in any direction. W, A and D also move it up, left and right; S selects the source, so use the Down arrow to move down."
+        },
+        "controls": {
+          "pauseResume": "Press Space to pause or resume the simulation.",
+          "reset": "Press the R key to reset the entire simulation to its initial state.",
+          "toggleHelp": "Press the H key to show or hide this help dialog."
+        },
+        "adjust": {
+          "frequency": "Press + or - to increase or decrease the emitted sound frequency.",
+          "soundSpeed": "Press . (period) to increase or , (comma) to decrease the speed of sound."
+        },
+        "scenarioKeys": {
+          "freePlay": "Use number keys 0-6 to load different scenarios: 0 for free play, 1 for source approaching, 2 for source receding, 3 for observer approaching, 4 for observer receding, 5 for same direction motion, and 6 for perpendicular motion.",
+          "sourceApproaching": "Press 1 to see the source approaching a stationary observer.",
+          "sourceReceding": "Press 2 to see the source moving away from a stationary observer.",
+          "observerApproaching": "Press 3 to see the observer approaching a stationary source.",
+          "observerReceding": "Press 4 to see the observer moving away from a stationary source.",
+          "sameDirection": "Press 5 to see both objects moving in the same direction.",
+          "perpendicular": "Press 6 to see objects moving perpendicular to each other."
+        },
+        "toggleMotionTrails": "Press the T key to show or hide the motion trails that track object movement.",
+        "toggleMicrophone": "Press the M key to enable or disable the microphone that produces clicks."
+      }
     }
   },
   "preferences": {

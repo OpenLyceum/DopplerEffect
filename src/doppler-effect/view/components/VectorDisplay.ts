@@ -84,7 +84,7 @@ export class VectorDisplay extends Node {
             fill: options.textColorProperty,
           },
           ...(options.visibleValuesProperty ? { visibleProperty: options.visibleValuesProperty } : {}),
-          valuePattern: StringManager.getInstance().getAllStringProperties().units.metersPerSecondStringProperty,
+          valuePattern: StringManager.getInstance().getUnitStrings().metersPerSecondStringProperty,
           backgroundFill: "transparent",
           backgroundStroke: null,
           xMargin: 0,

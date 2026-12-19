@@ -67,7 +67,7 @@ export class StatusTextNode extends Node {
     this.redshiftColorProperty = options.redshiftColorProperty;
 
     // Get strings from string manager
-    const statusStringProperties = this.stringManager.getStatusTextStrings();
+    const statusStringProperties = this.stringManager.getShiftStrings();
 
     // Create NumberDisplay for observed frequency
     this.observedFrequencyDisplay = new NumberDisplay(observedFrequencyProperty, new Range(-100, 100), {
@@ -77,7 +77,7 @@ export class StatusTextNode extends Node {
         fill: options.textColorProperty,
       },
       visibleProperty: visibleValuesProperty,
-      valuePattern: statusStringProperties.observedFrequencyPatternStringProperty,
+      valuePattern: this.stringManager.getGraphStrings().observedFrequencyStringProperty,
       backgroundFill: "transparent",
       backgroundStroke: null,
       xMargin: 0,

@@ -74,7 +74,7 @@ export class GraphDisplayNode extends Node {
     super();
 
     // Get strings from string manager
-    const strings = this.stringManager.getGraphDisplayStrings();
+    const strings = this.stringManager.getGraphStrings();
 
     // Each graph's title sits above it, so the spacing makes room for the second title
     const graphY1 = GRAPH_INITIAL_Y;

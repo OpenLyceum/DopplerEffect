@@ -59,34 +59,7 @@
       "perpendicular": "Mouvement perpendiculaire"
     },
     "toggleMotionTrails": "Activer/désactiver les trajectoires qui montrent les chemins des objets.",
-    "toggleMicrophone": "Activer/désactiver le microphone.",
-    "a11y": {
-      "objectSelection": {
-        "selectSource": "Appuyez sur la touche S pour sélectionner l'émetteur sonore, puis déplacez-le avec les flèches.",
-        "selectObserver": "Appuyez sur la touche O pour sélectionner l'observateur, puis déplacez-le avec les flèches.",
-        "moveObject": "Utilisez les flèches pour déplacer l'objet sélectionné dans n'importe quelle direction. W, A et D le déplacent aussi vers le haut, la gauche et la droite ; S sélectionne l'émetteur, utilisez donc la flèche bas pour descendre."
-      },
-      "controls": {
-        "pauseResume": "Appuyez sur Espace pour mettre en pause ou reprendre la simulation.",
-        "reset": "Appuyez sur la touche R pour réinitialiser toute la simulation à son état initial.",
-        "toggleHelp": "Appuyez sur la touche H pour afficher ou masquer cette boîte de dialogue d'aide."
-      },
-      "adjust": {
-        "frequency": "Appuyez sur + ou - pour augmenter ou diminuer la fréquence du son émis.",
-        "soundSpeed": "Appuyez sur . (point) pour augmenter ou , (virgule) pour diminuer la vitesse du son."
-      },
-      "scenarioKeys": {
-        "freePlay": "Utilisez les touches numériques 0-6 pour charger différents scénarios : 0 pour le mode libre, 1 pour l'émetteur qui s'approche, 2 pour l'émetteur qui s'éloigne, 3 pour l'observateur qui s'approche, 4 pour l'observateur qui s'éloigne, 5 pour le mouvement dans la même direction, et 6 pour le mouvement perpendiculaire.",
-        "sourceApproaching": "Appuyez sur 1 pour voir l'émetteur s'approcher d'un observateur immobile.",
-        "sourceReceding": "Appuyez sur 2 pour voir l'émetteur s'éloigner d'un observateur immobile.",
-        "observerApproaching": "Appuyez sur 3 pour voir l'observateur s'approcher d'un émetteur immobile.",
-        "observerReceding": "Appuyez sur 4 pour voir l'observateur s'éloigner d'un émetteur immobile.",
-        "sameDirection": "Appuyez sur 5 pour voir les deux objets se déplacer dans la même direction.",
-        "perpendicular": "Appuyez sur 6 pour voir les objets se déplacer perpendiculairement l'un à l'autre."
-      },
-      "toggleMotionTrails": "Appuyez sur la touche T pour afficher ou masquer les trajectoires qui suivent le mouvement des objets.",
-      "toggleMicrophone": "Appuyez sur la touche M pour activer ou désactiver le microphone qui produit des clics."
-    }
+    "toggleMicrophone": "Activer/désactiver le microphone."
   },
   "scenarios": {
     "freePlay": "Mode libre",
@@ -98,44 +71,73 @@
     "perpendicular": "Mouvement perpendiculaire"
   },
   "a11y": {
-    "screenSummary": {
-      "playArea": "La zone de jeu montre une source sonore et un observateur que l'on peut déplacer. Des fronts d'onde circulaires se propagent depuis la source, et un graphique affiche les formes d'onde émise et observée.",
-      "controlArea": "Les commandes règlent la fréquence émise et la vitesse du son, choisissent des scénarios prédéfinis, activent les flèches de vitesse, la ligne de visée, les traînées de mouvement, la grille et le microphone, et lisent ou mettent en pause la simulation. Un bouton Tout réinitialiser ramène la simulation à son état initial.",
-      "interactionHint": "Déplacez la source ou l'observateur, ou chargez un scénario, puis observez comment leur mouvement modifie la fréquence observée."
-    },
-    "currentDetails": "Fréquence émise {{emitted}} hertz, fréquence observée {{observed}} hertz. La simulation est {{state}}. L'émetteur se déplace à {{sourceSpeed}} mètres par seconde et l'observateur à {{observerSpeed}} mètres par seconde, à {{distance}} mètres l'un de l'autre.",
-    "playingLabel": "en cours",
-    "pausedLabel": "en pause",
-    "controls": {
-      "soundSource": "Source sonore",
-      "observer": "Observateur",
-      "scenarioSelector": "Sélecteur de scénario",
-      "microphone": "Microphone — faites glisser pour le repositionner",
-      "grid": "Lignes de la grille indiquant l'échelle des distances",
-      "frequencyGraphs": "Graphiques de fréquence",
-      "statusInformation": "Informations d'état",
-      "controlPanel": "Panneau de commande",
-      "resetSimulation": "Réinitialiser la simulation",
-      "scaleMark": "Repère d'échelle indiquant 1000 mètres",
-      "simulationSpeed": "Commande de vitesse de simulation",
-      "keyboardShortcuts": "Aide sur les raccourcis clavier",
-      "playPauseStart": "Lecture",
-      "playPauseEnd": "Pause",
-      "stepForward": "Avancer d'un pas",
-      "stepBackward": "Reculer d'un pas",
-      "soundSpeed": "Vitesse du son",
-      "soundSpeedHelp": "Réglez la vitesse de propagation des ondes sonores.",
-      "emittedFrequency": "Fréquence émise",
-      "emittedFrequencyHelp": "Réglez la fréquence de la source sonore."
-    },
-    "responses": {
-      "scenarioChanged": "Scénario changé pour {{scenario}}. Fréquence observée {{observed}} hertz.",
-      "simulationPlaying": "Simulation en cours.",
-      "simulationPaused": "Simulation en pause.",
-      "sourceSelected": "Source sonore sélectionnée.",
-      "observerSelected": "Observateur sélectionné.",
-      "microphoneEnabled": "Microphone activé.",
-      "microphoneDisabled": "Microphone désactivé."
+    "sim": {
+      "screenSummary": {
+        "playArea": "La zone de jeu montre une source sonore et un observateur que l'on peut déplacer. Des fronts d'onde circulaires se propagent depuis la source, et un graphique affiche les formes d'onde émise et observée.",
+        "controlArea": "Les commandes règlent la fréquence émise et la vitesse du son, choisissent des scénarios prédéfinis, activent les flèches de vitesse, la ligne de visée, les traînées de mouvement, la grille et le microphone, et lisent ou mettent en pause la simulation. Un bouton Tout réinitialiser ramène la simulation à son état initial.",
+        "interactionHint": "Déplacez la source ou l'observateur, ou chargez un scénario, puis observez comment leur mouvement modifie la fréquence observée."
+      },
+      "currentDetails": "Fréquence émise {{emitted}} hertz, fréquence observée {{observed}} hertz. La simulation est {{state}}. L'émetteur se déplace à {{sourceSpeed}} mètres par seconde et l'observateur à {{observerSpeed}} mètres par seconde, à {{distance}} mètres l'un de l'autre.",
+      "playingLabel": "en cours",
+      "pausedLabel": "en pause",
+      "controls": {
+        "soundSource": "Source sonore",
+        "observer": "Observateur",
+        "scenarioSelector": "Sélecteur de scénario",
+        "microphone": "Microphone — faites glisser pour le repositionner",
+        "grid": "Lignes de la grille indiquant l'échelle des distances",
+        "frequencyGraphs": "Graphiques de fréquence",
+        "statusInformation": "Informations d'état",
+        "controlPanel": "Panneau de commande",
+        "resetSimulation": "Réinitialiser la simulation",
+        "scaleMark": "Repère d'échelle indiquant 1000 mètres",
+        "simulationSpeed": "Commande de vitesse de simulation",
+        "keyboardShortcuts": "Aide sur les raccourcis clavier",
+        "playPauseStart": "Lecture",
+        "playPauseEnd": "Pause",
+        "stepForward": "Avancer d'un pas",
+        "stepBackward": "Reculer d'un pas",
+        "soundSpeed": "Vitesse du son",
+        "soundSpeedHelp": "Réglez la vitesse de propagation des ondes sonores.",
+        "emittedFrequency": "Fréquence émise",
+        "emittedFrequencyHelp": "Réglez la fréquence de la source sonore."
+      },
+      "responses": {
+        "scenarioChanged": "Scénario changé pour {{scenario}}. Fréquence observée {{observed}} hertz.",
+        "simulationPlaying": "Simulation en cours.",
+        "simulationPaused": "Simulation en pause.",
+        "sourceSelected": "Source sonore sélectionnée.",
+        "observerSelected": "Observateur sélectionné.",
+        "microphoneEnabled": "Microphone activé.",
+        "microphoneDisabled": "Microphone désactivé."
+      },
+      "keyboardHelp": {
+        "objectSelection": {
+          "selectSource": "Appuyez sur la touche S pour sélectionner l'émetteur sonore, puis déplacez-le avec les flèches.",
+          "selectObserver": "Appuyez sur la touche O pour sélectionner l'observateur, puis déplacez-le avec les flèches.",
+          "moveObject": "Utilisez les flèches pour déplacer l'objet sélectionné dans n'importe quelle direction. W, A et D le déplacent aussi vers le haut, la gauche et la droite ; S sélectionne l'émetteur, utilisez donc la flèche bas pour descendre."
+        },
+        "controls": {
+          "pauseResume": "Appuyez sur Espace pour mettre en pause ou reprendre la simulation.",
+          "reset": "Appuyez sur la touche R pour réinitialiser toute la simulation à son état initial.",
+          "toggleHelp": "Appuyez sur la touche H pour afficher ou masquer cette boîte de dialogue d'aide."
+        },
+        "adjust": {
+          "frequency": "Appuyez sur + ou - pour augmenter ou diminuer la fréquence du son émis.",
+          "soundSpeed": "Appuyez sur . (point) pour augmenter ou , (virgule) pour diminuer la vitesse du son."
+        },
+        "scenarioKeys": {
+          "freePlay": "Utilisez les touches numériques 0-6 pour charger différents scénarios : 0 pour le mode libre, 1 pour l'émetteur qui s'approche, 2 pour l'émetteur qui s'éloigne, 3 pour l'observateur qui s'approche, 4 pour l'observateur qui s'éloigne, 5 pour le mouvement dans la même direction, et 6 pour le mouvement perpendiculaire.",
+          "sourceApproaching": "Appuyez sur 1 pour voir l'émetteur s'approcher d'un observateur immobile.",
+          "sourceReceding": "Appuyez sur 2 pour voir l'émetteur s'éloigner d'un observateur immobile.",
+          "observerApproaching": "Appuyez sur 3 pour voir l'observateur s'approcher d'un émetteur immobile.",
+          "observerReceding": "Appuyez sur 4 pour voir l'observateur s'éloigner d'un émetteur immobile.",
+          "sameDirection": "Appuyez sur 5 pour voir les deux objets se déplacer dans la même direction.",
+          "perpendicular": "Appuyez sur 6 pour voir les objets se déplacer perpendiculairement l'un à l'autre."
+        },
+        "toggleMotionTrails": "Appuyez sur la touche T pour afficher ou masquer les trajectoires qui suivent le mouvement des objets.",
+        "toggleMicrophone": "Appuyez sur la touche M pour activer ou désactiver le microphone qui produit des clics."
+      }
     }
   },
   "preferences": {

@@ -1,8 +1,31 @@
 /**
  * StringManager.ts
  *
- * Centralizes string management for the simulation.
- * Provides access to localized strings for all components.
+ * Centralizes all localized string access for the simulation.
+ *
+ * Strings are loaded from JSON files per locale and wrapped in reactive
+ * Property objects by SceneryStack. When the user switches language in the
+ * Preferences dialog, all StringProperties update automatically.
+ *
+ * ── How to add a locale ───────────────────────────────────────────────────────
+ * 1. Create src/i18n/strings_XX.json with the same keys as strings_en.json
+ * 2. Import it below and add `XX: stringsXX` to the locale map
+ * 3. Add "XX" to `availableLocales` in src/init.ts
+ *
+ * ── How to add a string ───────────────────────────────────────────────────────
+ * 1. Add the key + English value to strings_en.json
+ * 2. Add the same key + translated value to ALL other locale files
+ *    (TypeScript will show an error here if any locale is missing a key)
+ * 3. Expose the new StringProperty via a new getter method below
+ *
+ * ── JSON and getter layout (fleet standard, see Baton CONVENTIONS.md §4) ──────
+ * Top-level keys, in order: "title", "screens", domain groups, "a11y", "preferences".
+ * Accessibility text is nested per screen: "a11y.<screenKey>" matches "screens.<screenKey>";
+ * text shared by several screens goes in "a11y.common".
+ * Getters: getTitleStringProperty, getScreenNames, getA11yStrings (whole a11y tree),
+ * get<Screen>A11yStrings (one screen), getPreferences, and get<Group>Strings for every
+ * other top-level group. Fill {{placeholders}} with PatternStringProperty or
+ * StringUtils.fillIn, never String.replace.
  */
 
 import type { ReadOnlyProperty } from "scenerystack/axon";
@@ -45,138 +68,43 @@ export class StringManager {
     return StringManager.instance;
   }
 
-  public getStatusTextStrings() {
-    return {
-      observedFrequencyPatternStringProperty: stringProperties.graphs.observedFrequencyStringProperty,
-      blueshiftStringProperty: stringProperties.shift.blueshiftStringProperty,
-      redshiftStringProperty: stringProperties.shift.redshiftStringProperty,
-    };
-  }
-
-  public getControlPanelStrings() {
-    return {
-      valuesStringProperty: stringProperties.controls.valuesStringProperty,
-      velocityArrowsStringProperty: stringProperties.controls.velocityArrowsStringProperty,
-      lineOfSightStringProperty: stringProperties.controls.lineOfSightStringProperty,
-      soundSpeedStringProperty: stringProperties.controls.soundSpeedStringProperty,
-      frequencyStringProperty: stringProperties.controls.frequencyStringProperty,
-      motionTrailsStringProperty: stringProperties.controls.motionTrailsStringProperty,
-      gridStringProperty: stringProperties.controls.gridStringProperty,
-      metersPerSecondStringProperty: stringProperties.units.metersPerSecondStringProperty,
-      hertzStringProperty: stringProperties.units.hertzStringProperty,
-      microphoneClicksStringProperty: stringProperties.controls.microphoneClicksStringProperty,
-    };
-  }
-
-  public getGraphDisplayStrings() {
-    return {
-      emittedSoundStringProperty: stringProperties.graphs.emittedSoundStringProperty,
-      observedSoundStringProperty: stringProperties.graphs.observedSoundStringProperty,
-    };
-  }
-
-  public getInstructionsStrings() {
-    return {
-      titleStringProperty: stringProperties.titleStringProperty,
-      sections: {
-        navigationStringProperty: stringProperties.help.sections.navigationStringProperty,
-        simulationControlsStringProperty: stringProperties.help.sections.simulationControlsStringProperty,
-        parameterAdjustmentStringProperty: stringProperties.help.sections.parameterAdjustmentStringProperty,
-        scenariosStringProperty: stringProperties.help.sections.scenariosStringProperty,
-        visibilityOptionsStringProperty: stringProperties.help.sections.visibilityOptionsStringProperty,
-      },
-      objectSelection: {
-        selectSourceStringProperty: stringProperties.help.objectSelection.selectSourceStringProperty,
-        selectObserverStringProperty: stringProperties.help.objectSelection.selectObserverStringProperty,
-        moveObjectStringProperty: stringProperties.help.objectSelection.moveObjectStringProperty,
-      },
-      controls: {
-        pauseResumeStringProperty: stringProperties.help.controls.pauseResumeStringProperty,
-        resetStringProperty: stringProperties.help.controls.resetStringProperty,
-        toggleHelpStringProperty: stringProperties.help.controls.toggleHelpStringProperty,
-      },
-      adjust: {
-        frequencyStringProperty: stringProperties.help.adjust.frequencyStringProperty,
-        soundSpeedStringProperty: stringProperties.help.adjust.soundSpeedStringProperty,
-      },
-      scenarioKeys: {
-        freePlayStringProperty: stringProperties.help.scenarioKeys.freePlayStringProperty,
-        sourceApproachingStringProperty: stringProperties.help.scenarioKeys.sourceApproachingStringProperty,
-        sourceRecedingStringProperty: stringProperties.help.scenarioKeys.sourceRecedingStringProperty,
-        observerApproachingStringProperty: stringProperties.help.scenarioKeys.observerApproachingStringProperty,
-        observerRecedingStringProperty: stringProperties.help.scenarioKeys.observerRecedingStringProperty,
-        sameDirectionStringProperty: stringProperties.help.scenarioKeys.sameDirectionStringProperty,
-        perpendicularStringProperty: stringProperties.help.scenarioKeys.perpendicularStringProperty,
-      },
-      toggleMotionTrailsStringProperty: stringProperties.help.toggleMotionTrailsStringProperty,
-      toggleMicrophoneStringProperty: stringProperties.help.toggleMicrophoneStringProperty,
-      a11y: {
-        objectSelection: {
-          selectSourceStringProperty: stringProperties.help.a11y.objectSelection.selectSourceStringProperty,
-          selectObserverStringProperty: stringProperties.help.a11y.objectSelection.selectObserverStringProperty,
-          moveObjectStringProperty: stringProperties.help.a11y.objectSelection.moveObjectStringProperty,
-        },
-        controls: {
-          pauseResumeStringProperty: stringProperties.help.a11y.controls.pauseResumeStringProperty,
-          resetStringProperty: stringProperties.help.a11y.controls.resetStringProperty,
-          toggleHelpStringProperty: stringProperties.help.a11y.controls.toggleHelpStringProperty,
-        },
-        adjust: {
-          frequencyStringProperty: stringProperties.help.a11y.adjust.frequencyStringProperty,
-          soundSpeedStringProperty: stringProperties.help.a11y.adjust.soundSpeedStringProperty,
-        },
-        scenarioKeys: {
-          freePlayStringProperty: stringProperties.help.a11y.scenarioKeys.freePlayStringProperty,
-          sourceApproachingStringProperty: stringProperties.help.a11y.scenarioKeys.sourceApproachingStringProperty,
-          sourceRecedingStringProperty: stringProperties.help.a11y.scenarioKeys.sourceRecedingStringProperty,
-          observerApproachingStringProperty: stringProperties.help.a11y.scenarioKeys.observerApproachingStringProperty,
-          observerRecedingStringProperty: stringProperties.help.a11y.scenarioKeys.observerRecedingStringProperty,
-          sameDirectionStringProperty: stringProperties.help.a11y.scenarioKeys.sameDirectionStringProperty,
-          perpendicularStringProperty: stringProperties.help.a11y.scenarioKeys.perpendicularStringProperty,
-        },
-        toggleMotionTrailsStringProperty: stringProperties.help.a11y.toggleMotionTrailsStringProperty,
-        toggleMicrophoneStringProperty: stringProperties.help.a11y.toggleMicrophoneStringProperty,
-      },
-    };
-  }
-
   public getTitleStringProperty(): ReadOnlyProperty<string> {
     return stringProperties.titleStringProperty;
   }
 
   public getScreenNames() {
-    return {
-      simStringProperty: stringProperties.screens.simStringProperty,
-    };
+    return stringProperties.screens;
   }
 
-  /**
-   * Accessibility (Interactive Description) StringProperties: the screen-summary
-   * regions and the live current-details template. See the shared OpenLyceum
-   * ACCESSIBILITY.md convention.
-   */
+  public getControlStrings() {
+    return stringProperties.controls;
+  }
+
+  public getUnitStrings() {
+    return stringProperties.units;
+  }
+
+  public getGraphStrings() {
+    return stringProperties.graphs;
+  }
+
+  public getShiftStrings() {
+    return stringProperties.shift;
+  }
+
+  public getHelpStrings() {
+    return stringProperties.help;
+  }
+
+  public getScenarioStrings() {
+    return stringProperties.scenarios;
+  }
+
   public getA11yStrings() {
     return stringProperties.a11y;
   }
 
-  /** Simulation-specific preference labels shown in Preferences → Simulation. */
   public getPreferences() {
     return stringProperties.preferences;
-  }
-
-  public getScenarioStrings() {
-    return {
-      freePlayStringProperty: stringProperties.scenarios.freePlayStringProperty,
-      sourceApproachingStringProperty: stringProperties.scenarios.sourceApproachingStringProperty,
-      sourceRecedingStringProperty: stringProperties.scenarios.sourceRecedingStringProperty,
-      observerApproachingStringProperty: stringProperties.scenarios.observerApproachingStringProperty,
-      observerRecedingStringProperty: stringProperties.scenarios.observerRecedingStringProperty,
-      sameDirectionStringProperty: stringProperties.scenarios.sameDirectionStringProperty,
-      perpendicularStringProperty: stringProperties.scenarios.perpendicularStringProperty,
-    };
-  }
-
-  public getAllStringProperties() {
-    return stringProperties;
   }
 }

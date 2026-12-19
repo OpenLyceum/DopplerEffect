@@ -20,7 +20,7 @@ import type { DopplerEffectModel } from "../model/DopplerEffectModel.js";
 
 export class DopplerEffectScreenSummaryContent extends ScreenSummaryContent {
   public constructor(model: DopplerEffectModel) {
-    const a11y = StringManager.getInstance().getA11yStrings();
+    const a11y = StringManager.getInstance().getA11yStrings().sim;
 
     const currentDetailsProperty = new DerivedProperty(
       [

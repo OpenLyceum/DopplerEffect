@@ -55,7 +55,7 @@ export class ConnectingLineNode extends Node {
           fill: DopplerEffectColors.textColorProperty,
         },
         visibleProperty: visibleValuesProperty,
-        valuePattern: StringManager.getInstance().getAllStringProperties().units.metersStringProperty,
+        valuePattern: StringManager.getInstance().getUnitStrings().metersStringProperty,
         backgroundFill: "transparent",
         backgroundStroke: null,
         xMargin: 0,
