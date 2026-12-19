@@ -88,7 +88,7 @@ export class MicrophoneNode extends Node {
       tagName: "div",
       focusable: true,
       focusHighlight: Shape.circle(0, 0, MICROPHONE.DETECTION_RING_RADIUS + 4),
-      accessibleName: StringManager.getInstance().getA11yStrings().controls.microphoneStringProperty,
+      accessibleName: StringManager.getInstance().getA11yStrings().sim.controls.microphoneStringProperty,
     });
 
     this.modelViewTransform = modelViewTransform;

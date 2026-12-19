@@ -100,7 +100,7 @@ export class ScaleMarkNode extends Node {
     }
 
     // Get the units.meters string from the string manager
-    const unitsStringProperty = this.stringManager.getAllStringProperties().units.metersStringProperty;
+    const unitsStringProperty = this.stringManager.getUnitStrings().metersStringProperty;
 
     // Create scale label with pattern string property for localization
 

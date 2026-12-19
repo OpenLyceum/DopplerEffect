@@ -68,7 +68,7 @@ export class ControlPanelNode extends Node {
     super();
 
     // Get strings from string manager
-    const strings = this.stringManager.getControlPanelStrings();
+    const strings = this.stringManager.getControlStrings();
 
     // Helper function to create checkbox item with consistent styling
     // and handle StringProperty
@@ -104,11 +104,11 @@ export class ControlPanelNode extends Node {
     });
 
     // Create sound speed control
-    const a11y = this.stringManager.getA11yStrings();
+    const a11y = this.stringManager.getA11yStrings().sim;
     const soundSpeedControl = new NumberControl(strings.soundSpeedStringProperty, soundSpeedProperty, soundSpeedRange, {
       layoutFunction: NumberControl.createLayoutFunction2({ ySpacing: 12 }),
       numberDisplayOptions: {
-        valuePattern: strings.metersPerSecondStringProperty,
+        valuePattern: this.stringManager.getUnitStrings().metersPerSecondStringProperty,
       },
       titleNodeOptions: {
         font: new PhetFont(12),
@@ -128,7 +128,7 @@ export class ControlPanelNode extends Node {
       {
         layoutFunction: NumberControl.createLayoutFunction2({ ySpacing: 12 }),
         numberDisplayOptions: {
-          valuePattern: strings.hertzStringProperty,
+          valuePattern: this.stringManager.getUnitStrings().hertzStringProperty,
         },
         titleNodeOptions: {
           font: new PhetFont(12),

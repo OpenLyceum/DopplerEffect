@@ -150,7 +150,7 @@ export class DopplerEffectScreenView extends ScreenView {
     this.model = model;
 
     // Localized accessible names for the play-area and control nodes
-    const a11yControls = StringManager.getInstance().getA11yStrings().controls;
+    const a11yControls = StringManager.getInstance().getA11yStrings().sim.controls;
 
     // Create model-view transform - y-axis is inverted and centered on the screen
     this.modelViewTransform = ModelViewTransform2.createSinglePointScaleInvertedYMapping(
@@ -219,7 +219,7 @@ export class DopplerEffectScreenView extends ScreenView {
       fillColorProperty: DopplerEffectColors.sourceColorProperty,
       velocityArrowColorProperty: DopplerEffectColors.sourceVelocityArrowColorProperty,
       trailColorProperty: DopplerEffectColors.sourceColorProperty,
-      accessibleName: StringManager.getInstance().getA11yStrings().controls.soundSourceStringProperty,
+      accessibleName: StringManager.getInstance().getA11yStrings().sim.controls.soundSourceStringProperty,
     });
 
     this.observerView = new MoveableObjectView(this.modelViewTransform, {
@@ -228,7 +228,7 @@ export class DopplerEffectScreenView extends ScreenView {
       fillColorProperty: DopplerEffectColors.observerColorProperty,
       velocityArrowColorProperty: DopplerEffectColors.observerVelocityArrowColorProperty,
       trailColorProperty: DopplerEffectColors.observerColorProperty,
-      accessibleName: StringManager.getInstance().getA11yStrings().controls.observerStringProperty,
+      accessibleName: StringManager.getInstance().getA11yStrings().sim.controls.observerStringProperty,
     });
 
     // Create connecting line using the new ConnectingLineNode class
@@ -340,7 +340,7 @@ export class DopplerEffectScreenView extends ScreenView {
       highlightFill: DopplerEffectColors.highlightColorProperty,
     });
     scenarioComboBoxNode.setAccessibleName(
-      StringManager.getInstance().getA11yStrings().controls.scenarioSelectorStringProperty,
+      StringManager.getInstance().getA11yStrings().sim.controls.scenarioSelectorStringProperty,
     );
 
     // Add to control layer
@@ -509,7 +509,7 @@ export class DopplerEffectScreenView extends ScreenView {
     );
 
     // ── Accessibility: context responses ──────────────────────────────────────
-    const a11yResponses = StringManager.getInstance().getA11yStrings().responses;
+    const a11yResponses = StringManager.getInstance().getA11yStrings().sim.responses;
     const scenarioUtterance = new Utterance();
     const onScenarioChange = (scenario: Scenario) => {
       scenarioUtterance.alert = StringUtils.fillIn(a11yResponses.scenarioChangedStringProperty.value, {

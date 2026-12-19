@@ -52,7 +52,7 @@ Follows the shared [OpenLyceum accessibility convention](https://github.com/Open
 `DopplerEffectScreenView` registers `DopplerEffectScreenSummaryContent` (live current-details: emitted/observed
 frequency + play state) via the `screenSummaryContent` super-option, and orders the PDOM through a wrapper
 `Node`. A11y strings live under the top-level `a11y` key in each locale JSON, via
-`StringManager.getA11yStrings()`.
+`StringManager.getA11yStrings().sim`.
 
 ## Compliance carve-outs
 

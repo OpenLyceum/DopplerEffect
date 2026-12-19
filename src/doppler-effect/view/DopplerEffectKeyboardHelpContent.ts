@@ -52,7 +52,7 @@ export function createDopplerEffectKeyboardHelpSections(chrome?: SectionChrome):
   left: KeyboardHelpSection[];
   right: KeyboardHelpSection[];
 } {
-  const strings = StringManager.getInstance().getInstructionsStrings();
+  const strings = StringManager.getInstance().getHelpStrings();
   const labelFill = chrome?.labelFill;
   const sectionOptions = {
     ...(chrome?.textMaxWidth !== undefined ? { textMaxWidth: chrome.textMaxWidth } : {}),

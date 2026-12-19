@@ -13,7 +13,8 @@
 import { HotkeyData, type OneKeyStroke } from "scenerystack/scenery";
 import { StringManager } from "../../i18n/StringManager.js";
 
-const strings = StringManager.getInstance().getInstructionsStrings();
+const keyboardHelp = StringManager.getInstance().getA11yStrings().sim.keyboardHelp;
+const strings = StringManager.getInstance().getHelpStrings();
 
 /** Sound-speed decrease. Not a framework key name; see the file overview. */
 export const SOUND_SPEED_DOWN_STROKE = "comma" as OneKeyStroke;
@@ -26,7 +27,7 @@ export const DopplerEffectHotkeyData = {
     repoName: REPO_NAME,
     global: true,
     keyboardHelpDialogLabelStringProperty: strings.objectSelection.selectSourceStringProperty,
-    keyboardHelpDialogPDOMLabelStringProperty: strings.a11y.objectSelection.selectSourceStringProperty,
+    keyboardHelpDialogPDOMLabelStringProperty: keyboardHelp.objectSelection.selectSourceStringProperty,
   }),
 
   selectObserver: new HotkeyData({
@@ -34,7 +35,7 @@ export const DopplerEffectHotkeyData = {
     repoName: REPO_NAME,
     global: true,
     keyboardHelpDialogLabelStringProperty: strings.objectSelection.selectObserverStringProperty,
-    keyboardHelpDialogPDOMLabelStringProperty: strings.a11y.objectSelection.selectObserverStringProperty,
+    keyboardHelpDialogPDOMLabelStringProperty: keyboardHelp.objectSelection.selectObserverStringProperty,
   }),
 
   // "s" is select-source, so downward movement is ArrowDown only.
@@ -43,7 +44,7 @@ export const DopplerEffectHotkeyData = {
     repoName: REPO_NAME,
     global: true,
     keyboardHelpDialogLabelStringProperty: strings.objectSelection.moveObjectStringProperty,
-    keyboardHelpDialogPDOMLabelStringProperty: strings.a11y.objectSelection.moveObjectStringProperty,
+    keyboardHelpDialogPDOMLabelStringProperty: keyboardHelp.objectSelection.moveObjectStringProperty,
   }),
 
   adjustFrequency: new HotkeyData({
@@ -51,7 +52,7 @@ export const DopplerEffectHotkeyData = {
     repoName: REPO_NAME,
     global: true,
     keyboardHelpDialogLabelStringProperty: strings.adjust.frequencyStringProperty,
-    keyboardHelpDialogPDOMLabelStringProperty: strings.a11y.adjust.frequencyStringProperty,
+    keyboardHelpDialogPDOMLabelStringProperty: keyboardHelp.adjust.frequencyStringProperty,
   }),
 
   adjustSoundSpeed: new HotkeyData({
@@ -59,7 +60,7 @@ export const DopplerEffectHotkeyData = {
     repoName: REPO_NAME,
     global: true,
     keyboardHelpDialogLabelStringProperty: strings.adjust.soundSpeedStringProperty,
-    keyboardHelpDialogPDOMLabelStringProperty: strings.a11y.adjust.soundSpeedStringProperty,
+    keyboardHelpDialogPDOMLabelStringProperty: keyboardHelp.adjust.soundSpeedStringProperty,
   }),
 
   scenarios: new HotkeyData({
@@ -67,7 +68,7 @@ export const DopplerEffectHotkeyData = {
     repoName: REPO_NAME,
     global: true,
     keyboardHelpDialogLabelStringProperty: strings.scenarioKeys.freePlayStringProperty,
-    keyboardHelpDialogPDOMLabelStringProperty: strings.a11y.scenarioKeys.freePlayStringProperty,
+    keyboardHelpDialogPDOMLabelStringProperty: keyboardHelp.scenarioKeys.freePlayStringProperty,
   }),
 
   toggleTrails: new HotkeyData({
@@ -75,7 +76,7 @@ export const DopplerEffectHotkeyData = {
     repoName: REPO_NAME,
     global: true,
     keyboardHelpDialogLabelStringProperty: strings.toggleMotionTrailsStringProperty,
-    keyboardHelpDialogPDOMLabelStringProperty: strings.a11y.toggleMotionTrailsStringProperty,
+    keyboardHelpDialogPDOMLabelStringProperty: keyboardHelp.toggleMotionTrailsStringProperty,
   }),
 
   toggleMicrophone: new HotkeyData({
@@ -83,7 +84,7 @@ export const DopplerEffectHotkeyData = {
     repoName: REPO_NAME,
     global: true,
     keyboardHelpDialogLabelStringProperty: strings.toggleMicrophoneStringProperty,
-    keyboardHelpDialogPDOMLabelStringProperty: strings.a11y.toggleMicrophoneStringProperty,
+    keyboardHelpDialogPDOMLabelStringProperty: keyboardHelp.toggleMicrophoneStringProperty,
   }),
 
   playPause: new HotkeyData({
@@ -91,7 +92,7 @@ export const DopplerEffectHotkeyData = {
     repoName: REPO_NAME,
     global: true,
     keyboardHelpDialogLabelStringProperty: strings.controls.pauseResumeStringProperty,
-    keyboardHelpDialogPDOMLabelStringProperty: strings.a11y.controls.pauseResumeStringProperty,
+    keyboardHelpDialogPDOMLabelStringProperty: keyboardHelp.controls.pauseResumeStringProperty,
   }),
 
   reset: new HotkeyData({
@@ -99,7 +100,7 @@ export const DopplerEffectHotkeyData = {
     repoName: REPO_NAME,
     global: true,
     keyboardHelpDialogLabelStringProperty: strings.controls.resetStringProperty,
-    keyboardHelpDialogPDOMLabelStringProperty: strings.a11y.controls.resetStringProperty,
+    keyboardHelpDialogPDOMLabelStringProperty: keyboardHelp.controls.resetStringProperty,
   }),
 
   toggleHelp: new HotkeyData({
@@ -107,7 +108,7 @@ export const DopplerEffectHotkeyData = {
     repoName: REPO_NAME,
     global: true,
     keyboardHelpDialogLabelStringProperty: strings.controls.toggleHelpStringProperty,
-    keyboardHelpDialogPDOMLabelStringProperty: strings.a11y.controls.toggleHelpStringProperty,
+    keyboardHelpDialogPDOMLabelStringProperty: keyboardHelp.controls.toggleHelpStringProperty,
   }),
 } as const;
 
