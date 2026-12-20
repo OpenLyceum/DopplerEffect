@@ -1,13 +1,12 @@
-# Implementation Notes - Doppler Effect
+# Doppler Effect — Implementation Notes
 
-Developer-facing notes on the architecture. The physics is documented for educators in
-[model.md](./model.md).
+Notes for maintainers. The physics is documented for educators in [model.md](./model.md).
 
-## Architecture Overview
+## Architecture
 
-Doppler Effect is a single-screen SceneryStack sim with a modular model and a layered view. Physics
-runs in model space (metres, seconds); the view applies a fixed `ModelViewTransform2` (origin at layout
-center, inverted y).
+One screen, a coordinator model that delegates to small physics helpers, and a layered view.
+Physics runs in model space (metres, seconds); the view applies a fixed `ModelViewTransform2`
+(0.1 px/m, origin at the layout centre, y inverted).
 
 ```
 src/DopplerEffectConstants.ts   PHYSICS, SCALE, WAVE, WAVEFORM, MOVEMENT_BOUNDS, TRAIL
@@ -35,9 +34,9 @@ src/doppler-effect/view/
   │   └─ KeyboardHandlerManager.ts  arrows, scenario hotkeys 0–6
   ├─ components/
   │   ├─ MoveableObjectView.ts, MicrophoneNode.ts, GraphDisplayNode.ts
-  │   ├─ ControlPanelNode.ts, GridNode.ts, VectorDisplay.ts, …
+  │   ├─ ControlPanelNode.ts, GridNode.ts, VectorDisplay.ts, ScaleMarkNode.ts, …
   │   └─ TrailPath.ts             motion trails (age + count limits)
-  └─ utils/Sound.ts               Web Audio playback from observed frequency
+  └─ utils/Sound.ts               microphone click (tambo SoundGenerator)
 ```
 
 Data flows Model → View through AXON `Property` objects and `model.waves` (`ObservableArray`). User
@@ -48,12 +47,26 @@ drags update `MovableObject` position Properties on the model.
 - **Specialized components.** `DopplerEffectModel` coordinates but delegates emission
   (`WaveGenerator`), shift (`DopplerCalculator`), and waveforms (`WaveformManager`). Keeps unit-tested
   pieces isolated.
+- **Domain clock instead of the template `TimeModel`.** `timeSpeedProperty` (Normal 1, Slow 0.25)
+  and the 1000-entry `SimulationState` history that backs Step back drive time directly; the
+  template's `TimeModel` has no rewind. AGENTS.md records this as a design decision.
+- **Radius from cumulative travel.** `WaveGenerator` keeps `travelDistance` = ∫ c dt and each front's
+  `birthTravel`; radius is their difference. Lowering *c* therefore slows every front in flight, and
+  a rewind restores exact radii from `travelHistory` even if *c* changed meanwhile. Do not go back to
+  per-front `r += c·dt`, which breaks the rewind.
 - **Emission clock.** `WaveGenerator` advances `lastWaveTime` by whole 1/f₀ intervals (no per-frame
   drift) and stores each front in `waveHistory` for time reversal. `reset()` restarts the clock at the
   current time (a scenario change mid-run must not emit every interval since t = 0), and the history is
   pruned to waves a restorable time can still need.
-- **Microphone crossing.** Detection uses front **sweep** only (previous radius < distance ≤ current radius)
-  so fast fronts are not missed between frames and each front clicks exactly once (no static tolerance band).
+- **Microphone crossing.** Detection uses front **sweep** only (previous radius < distance ≤ current
+  radius) with a 10 ms cooldown, so fast fronts are not missed between frames and each front clicks
+  exactly once (a static tolerance band made a front click on two consecutive frames).
+- **Subsonic by construction.** `soundSpeedProperty` is clamped to 171.5–686 m/s, and lowering it
+  rescales any velocity above 0.9·c, so the denominator c − v_s,∥ never approaches zero and fronts
+  never overtake one another (which `findObservedSignal` relies on).
+- **Dragging sets velocity.** `DragHandlerManager` maps the pointer's offset from the object to a
+  velocity (`POSITION_TO_VELOCITY_FACTOR`), so a drag is motion with a Doppler shift rather than a
+  teleport; keyboard drag of a focused object sets the same `KEYBOARD_SPEED` as the global arrows.
 - **Scenario presets.** `Scenario` enumeration + `SCENARIO_CONFIGS` set initial velocities and moving
   flags without full reset; keyboard 0–6 loads scenarios.
 - **Time reversal.** The step-backward button (negative Δt) restores the nearest earlier kinematic snapshot,
@@ -67,31 +80,48 @@ drags update `MovableObject` position Properties on the model.
   (`getEmittedPhase`, `getNextFront`) and `DopplerCalculator.findObservedSignal`. Step back pops samples
   (`rewindTo`); history is pruned with the state history.
 
-## Model / view design
+## Model / view connection
 
-- `step(dt)` applies `modelDt = dt · SCALE.TIME · timeSpeed`, updates positions, generates/ages waves,
-  runs Doppler + waveform update, sets `waveDetectedProperty` for the mic.
-- `WaveManager` reads `waves` ObservableArray; no physics in the view.
-- `Sound.ts` plays the synthesized microphone click (tambo `SoundGenerator`, muted by the sim sound toggle); `src/main.ts` enables `audioOptions: { supportsSound: true }` so sound controls also appear in the Preferences → Audio tab.
-- **Preferences & keyboard help.** Preferences → Simulation exposes `microphoneEnabled` (default `false`) and `singleKeyShortcuts` (default `true`, WCAG 2.1.4). `DopplerEffectKeyboardHelpContent.ts` renders the `DopplerEffectHotkeyData`-driven sections alongside `SliderControlsKeyboardHelpSection`, `TimeControlsKeyboardHelpSection` (documenting `TimeControlNode`'s global Alt+K play/pause alongside Space), `ComboBoxKeyboardHelpSection`, and `BasicActionsKeyboardHelpSection`.
-- Colors documented in `DopplerEffectColors.ts` to avoid conflating UI colours with shift terminology.
+- `step(dt)` applies `modelDt = dt · SCALE.TIME · timeSpeed`, moves the objects, expands and emits
+  fronts, updates the observed signal and the waveform buffers, stores a `SimulationState`, and sets
+  `waveDetectedProperty` for the microphone.
+- `WaveManager` mirrors `model.waves` (an `ObservableArray`) into circle nodes that fade with radius;
+  no physics in the view.
+- `Sound.ts` plays the microphone click as a tambo `SoundGenerator`, muted by the sim's sound
+  toggle; `main.ts` sets `supportsSound: true` so the Audio preferences tab appears.
+- Source green and observer purple (`DopplerEffectColors.ts`) avoid red/blue, which students would
+  read as red/blueshift.
 
-## Disposal conventions
+## Query parameters and preferences
+
+| Parameter | Default | Preference |
+|---|---|---|
+| `microphoneEnabled` | `false` | Simulation → microphone (also its Reset All default) |
+| `singleKeyShortcuts` | `true` | Simulation → single-key shortcuts (WCAG 2.1.4) |
+
+## Disposal
 
 The model, the screen view, and every node in it (drag listeners, `DerivedProperty`s, the microphone and graph nodes) are created once and live as long as the sim. Their links connect objects that are never torn down, so nothing is unlinked and no class has a `dispose()`. Wavefront circles are the exception that comes and goes: `WaveManager` removes them from the layer, which is enough because their color Property is only linked while they are displayed; `tests/memory-leak.test.ts` checks that removed ones are collected. Trails have their shapes replaced rather than being recreated. The one thing attached outside the scene graph, the window `keydown` listener in `KeyboardHandlerManager`, is removed by `detachKeyboardHandlers()`. Expand `tests/memory-leak.test.ts` if adding dynamic layers or scenario rebuild paths.
 
+## Accessibility
+
+All shortcuts live in `DopplerEffectHotkeyData`: S / O select the source / observer; arrows (and
+A, D, W) give the selected object a steady velocity; + / − change the frequency by 0.1 Hz; , / .
+change c by 1 m/s; 0–6 load scenarios; T trails, M microphone, Space play/pause, R reset, H help.
+One window `keydown` listener in `KeyboardHandlerManager` handles them, ignoring Ctrl/Cmd/Alt
+combos, and the help dialog rows come from the same data. Turning off the single-key preference
+disables all of these shortcuts. When a focused button or draggable object is the event target, Space and
+the movement keys are left to it. `DopplerEffectScreenSummaryContent` gives live emitted and
+observed frequency and play state; the PDOM order is set on a wrapper `Node`.
+
 ## Testing
 
-Requires Node 26 (`engines.node` / `devEngines.runtime`). `npm test` (vitest, `--expose-gc`):
-
-- `tests/DopplerCalculator.test.ts` — Doppler formula and arrival-time logic
-- `tests/DopplerEffectModel.test.ts` — scenario switching, mic once-per-front, bounds, subsonic clamp, history, step-back
-- `tests/WaveGenerator.test.ts` — emission cadence, aging, crossing detection
-- `tests/WaveformManager.test.ts` — fixed-grid waveform sampling, phase interpolation, rewind/pruning
-- `tests/memory-leak.test.ts` — WeakRef/GC regression for `DopplerCalculator`, `DopplerEffectModel` (with and without preferences, plus wave release on `reset()`), and `WaveManager` removed wave nodes
-
-Additional suites: `npm run check:architecture`, `npm run check:unused`, `npm run test:soak` (`tests/soak/headless.soak.ts`, `tests/soak/browser.spec.ts`), and `npm run test:fuzz` / `npm run test:fuzz:quick` (`tests/fuzz/fuzz.spec.ts`).
-
-## Multi-screen simulations
-
-Single-screen sim. To split source-motion and observer-motion labs, follow [SceneryStackTemplate `doc/multi-screen.md`](https://github.com/OpenLyceum/SceneryStackTemplate/blob/main/doc/multi-screen.md).
+- `tests/DopplerCalculator.test.ts` — the Doppler formula and the retarded-phase interpolation of
+  `findObservedSignal`.
+- `tests/DopplerEffectModel.test.ts` — scenario switching, one microphone click per front, bounds,
+  subsonic clamp, state history and step-back regressions.
+- `tests/WaveGenerator.test.ts` — emission cadence, phase continuity across frequency changes,
+  crossing detection.
+- `tests/WaveformManager.test.ts` — fixed-grid sampling, phase interpolation, rewind and pruning.
+- `tests/memory-leak.test.ts` — collection of `DopplerCalculator`, `DopplerEffectModel` (with and
+  without preferences, and waves released on `reset()`), and wave nodes removed by `WaveManager`.
