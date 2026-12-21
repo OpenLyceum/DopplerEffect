@@ -9,6 +9,7 @@ import {
   NumberProperty,
   type ObservableArray,
   Property,
+  Range,
   RangeWithValue,
   TimeSpeed,
   type TReadOnlyProperty,
@@ -20,6 +21,7 @@ import {
   PHYSICS,
   SCALE,
   TIME_SPEED,
+  WAVE,
   type WaveformPoint,
 } from "../../DopplerEffectConstants.js";
 import { StringManager } from "../../i18n/StringManager.js";
@@ -119,7 +121,7 @@ const SCENARIO_CONFIGS = new Map<Scenario, ScenarioConfig>([
   [
     Scenario.SOURCE_APPROACHING,
     {
-      sourceVelocity: new Vector2(100, 0),
+      sourceVelocity: new Vector2(PHYSICS.SCENARIO_SPEED, 0),
       observerVelocity: new Vector2(0, 0),
       sourceMoving: true,
       observerMoving: false,
@@ -128,7 +130,7 @@ const SCENARIO_CONFIGS = new Map<Scenario, ScenarioConfig>([
   [
     Scenario.SOURCE_RECEDING,
     {
-      sourceVelocity: new Vector2(-100, 0),
+      sourceVelocity: new Vector2(-PHYSICS.SCENARIO_SPEED, 0),
       observerVelocity: new Vector2(0, 0),
       sourceMoving: true,
       observerMoving: false,
@@ -138,7 +140,7 @@ const SCENARIO_CONFIGS = new Map<Scenario, ScenarioConfig>([
     Scenario.OBSERVER_APPROACHING,
     {
       sourceVelocity: new Vector2(0, 0),
-      observerVelocity: new Vector2(-100, 0),
+      observerVelocity: new Vector2(-PHYSICS.SCENARIO_SPEED, 0),
       sourceMoving: false,
       observerMoving: true,
     },
@@ -147,7 +149,7 @@ const SCENARIO_CONFIGS = new Map<Scenario, ScenarioConfig>([
     Scenario.OBSERVER_RECEDING,
     {
       sourceVelocity: new Vector2(0, 0),
-      observerVelocity: new Vector2(100, 0),
+      observerVelocity: new Vector2(PHYSICS.SCENARIO_SPEED, 0),
       sourceMoving: false,
       observerMoving: true,
     },
@@ -155,8 +157,8 @@ const SCENARIO_CONFIGS = new Map<Scenario, ScenarioConfig>([
   [
     Scenario.SAME_DIRECTION,
     {
-      sourceVelocity: new Vector2(100, 0),
-      observerVelocity: new Vector2(100, 0),
+      sourceVelocity: new Vector2(PHYSICS.SCENARIO_SPEED, 0),
+      observerVelocity: new Vector2(PHYSICS.SCENARIO_SPEED, 0),
       sourceMoving: true,
       observerMoving: true,
     },
@@ -164,7 +166,7 @@ const SCENARIO_CONFIGS = new Map<Scenario, ScenarioConfig>([
   [
     Scenario.PERPENDICULAR,
     {
-      sourceVelocity: new Vector2(0, 100),
+      sourceVelocity: new Vector2(0, PHYSICS.SCENARIO_SPEED),
       observerVelocity: new Vector2(0, 0),
       sourceMoving: true,
       observerMoving: false,
@@ -186,6 +188,8 @@ export class DopplerEffectModel {
   public readonly timeSpeedProperty: EnumerationProperty<TimeSpeed>; // dimensionless factor
   public readonly soundSpeedRange: RangeWithValue; // in meters per second (m/s)
   public readonly frequencyRange: RangeWithValue; // in Hertz (Hz)
+  // Every value the observed frequency can take, in Hertz (Hz), for sizing its readout
+  public readonly observedFrequencyRange: Range;
 
   // Microphone properties
   public readonly microphonePositionProperty: Property<Vector2>; // Vector2 position of microphone
@@ -196,6 +200,10 @@ export class DopplerEffectModel {
   // Region the source and observer may move within, in meters (m). The view keeps it
   // matched to the visible area so moving objects stop at the screen edge.
   public readonly movementBoundsProperty: Property<Bounds2>;
+
+  // Radius at which a front is retired, in meters (m): large enough that a front reaches any point
+  // of the movement bounds (plus WAVE.RETIREMENT_MARGIN around them) from anywhere inside them.
+  public readonly waveMaxRadiusProperty: TReadOnlyProperty<number>;
 
   // Source and observer objects
   private readonly source: MovableObject; // position in meters (m)
@@ -268,11 +276,20 @@ export class DopplerEffectModel {
       PHYSICS.EMITTED_FREQ * 2,
       PHYSICS.EMITTED_FREQ,
     );
+
+    // Highest reading: a front emitted at the slowest sound speed by a source at MAX_SPEED_FACTOR·c
+    // (wavelength (1 − k)·c_min / f), met at the fastest sound speed by an observer approaching at
+    // MAX_SPEED_FACTOR·c. Readings are always positive (see DopplerCalculator).
+    const k = PHYSICS.MAX_SPEED_FACTOR;
+    this.observedFrequencyRange = new Range(
+      0,
+      (this.frequencyRange.max * (1 + k) * this.soundSpeedRange.max) / ((1 - k) * this.soundSpeedRange.min),
+    );
     this.scenarioProperty = new EnumerationProperty(Scenario.FREE_PLAY);
     this.timeSpeedProperty = new EnumerationProperty(TimeSpeed.NORMAL);
 
     // Initialize microphone properties
-    this.microphonePositionProperty = new Property<Vector2>(new Vector2(0, 20));
+    this.microphonePositionProperty = new Property<Vector2>(INITIAL_POSITIONS.MICROPHONE);
     this.microphoneEnabledProperty = new BooleanProperty(
       preferences?.microphoneEnabledProperty.value ?? dopplerEffectQueryParameters.microphoneEnabled,
     );
@@ -291,6 +308,12 @@ export class DopplerEffectModel {
 
     // Initialize source and observer
     this.movementBoundsProperty = new Property<Bounds2>(MOVEMENT_BOUNDS);
+    this.waveMaxRadiusProperty = new DerivedProperty([this.movementBoundsProperty], (bounds) =>
+      Math.max(
+        WAVE.MAX_RADIUS,
+        Math.hypot(bounds.width + 2 * WAVE.RETIREMENT_MARGIN, bounds.height + 2 * WAVE.RETIREMENT_MARGIN),
+      ),
+    );
     this.source = new MovableObject(INITIAL_POSITIONS.SOURCE, this.movementBoundsProperty);
     this.observer = new MovableObject(INITIAL_POSITIONS.OBSERVER, this.movementBoundsProperty);
 
@@ -321,6 +344,7 @@ export class DopplerEffectModel {
       () => this.sourceVelocityProperty.value,
       () => this.emittedFrequencyProperty.value,
       () => this.soundSpeedProperty.value,
+      () => this.waveMaxRadiusProperty.value,
     );
 
     // Add listeners
@@ -359,7 +383,7 @@ export class DopplerEffectModel {
     this.playProperty.reset();
 
     // Reset microphone properties
-    this.microphonePositionProperty.value = new Vector2(0, 20);
+    this.microphonePositionProperty.reset();
     this.microphoneEnabledProperty.reset();
     if (this.preferences) {
       this.microphoneEnabledProperty.value = this.preferences.microphoneEnabledProperty.value;
@@ -571,6 +595,14 @@ export class DopplerEffectModel {
       this.soundSpeedProperty.value,
     );
     return signal.phase;
+  }
+
+  /**
+   * Start the current scenario over (positions, velocities, waves and graphs), as choosing it
+   * again would; setting scenarioProperty to its current value does not notify.
+   */
+  public restartScenario(): void {
+    this.applyScenario(this.scenarioProperty.value);
   }
 
   /**

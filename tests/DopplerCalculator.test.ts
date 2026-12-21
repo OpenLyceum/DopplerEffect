@@ -14,6 +14,7 @@ function makeWave(position: Vector2, sourceVelocity: Vector2, sourceFrequency = 
     birthTime: 0,
     birthTravel: 0,
     sourceVelocity,
+    soundSpeedAtEmission: SOUND_SPEED,
     sourceFrequency,
     phaseAtEmission: 0,
   };
@@ -74,6 +75,17 @@ describe("DopplerCalculator.calculateObservedFrequency", () => {
     const wave = makeWave(new Vector2(0, 0), new Vector2(0, 50));
     const f = calc.calculateObservedFrequency(wave, new Vector2(100, 0), new Vector2(0, 50), SOUND_SPEED);
     expect(f).toBeCloseTo(SOURCE_FREQ, 6);
+  });
+
+  it("uses the emission sound speed for the wavelength after the sound speed changes", () => {
+    // Front emitted at c = 343 m/s by a source at 300 m/s toward the observer, heard after c
+    // dropped to 171.5 m/s: the train's wavelength is (343 − 300) / f, met at the new speed.
+    const sourceSpeed = 300;
+    const loweredSpeed = 171.5;
+    const wave = makeWave(new Vector2(0, 0), new Vector2(sourceSpeed, 0));
+    const f = calc.calculateObservedFrequency(wave, new Vector2(100, 0), new Vector2(0, 0), loweredSpeed);
+    expect(f).toBeCloseTo((SOURCE_FREQ * loweredSpeed) / (SOUND_SPEED - sourceSpeed), 6);
+    expect(f).toBeGreaterThan(0);
   });
 });
 

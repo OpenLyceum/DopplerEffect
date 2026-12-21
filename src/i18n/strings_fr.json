@@ -24,8 +24,8 @@
     "observedFrequency": "Fréq. observée : {{value}} Hz"
   },
   "shift": {
-    "blueshift": "Décalage vers le bleu (en approche)",
-    "redshift": "Décalage vers le rouge (en éloignement)"
+    "blueshift": "Décalage vers le bleu (son plus aigu)",
+    "redshift": "Décalage vers le rouge (son plus grave)"
   },
   "help": {
     "sections": {
@@ -50,7 +50,7 @@
       "soundSpeed": "Ajuster la vitesse du son"
     },
     "scenarioKeys": {
-      "freePlay": "Charger des scénarios prédéfinis (0-6)",
+      "freePlay": "Charger ou recommencer des scénarios prédéfinis (0-6)",
       "sourceApproaching": "Émetteur s'approchant de l'observateur",
       "sourceReceding": "Émetteur s'éloignant de l'observateur",
       "observerApproaching": "Observateur s'approchant de l'émetteur",
@@ -100,7 +100,8 @@
         "soundSpeed": "Vitesse du son",
         "soundSpeedHelp": "Réglez la vitesse de propagation des ondes sonores.",
         "emittedFrequency": "Fréquence émise",
-        "emittedFrequencyHelp": "Réglez la fréquence de la source sonore."
+        "emittedFrequencyHelp": "Réglez la fréquence de la source sonore.",
+        "restartScenario": "Recommencer le scénario"
       },
       "responses": {
         "scenarioChanged": "Scénario changé pour {{scenario}}. Fréquence observée {{observed}} hertz.",
@@ -127,7 +128,7 @@
           "soundSpeed": "Appuyez sur . (point) pour augmenter ou , (virgule) pour diminuer la vitesse du son."
         },
         "scenarioKeys": {
-          "freePlay": "Utilisez les touches numériques 0-6 pour charger différents scénarios : 0 pour le mode libre, 1 pour l'émetteur qui s'approche, 2 pour l'émetteur qui s'éloigne, 3 pour l'observateur qui s'approche, 4 pour l'observateur qui s'éloigne, 5 pour le mouvement dans la même direction, et 6 pour le mouvement perpendiculaire.",
+          "freePlay": "Utilisez les touches numériques 0-6 pour charger différents scénarios, ou appuyez de nouveau sur la touche du scénario en cours pour le recommencer : 0 pour le mode libre, 1 pour l'émetteur qui s'approche, 2 pour l'émetteur qui s'éloigne, 3 pour l'observateur qui s'approche, 4 pour l'observateur qui s'éloigne, 5 pour le mouvement dans la même direction, et 6 pour le mouvement perpendiculaire.",
           "sourceApproaching": "Appuyez sur 1 pour voir l'émetteur s'approcher d'un observateur immobile.",
           "sourceReceding": "Appuyez sur 2 pour voir l'émetteur s'éloigner d'un observateur immobile.",
           "observerApproaching": "Appuyez sur 3 pour voir l'observateur s'approcher d'un émetteur immobile.",

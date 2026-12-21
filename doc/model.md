@@ -46,8 +46,14 @@ centre and the observer 1000 m right; both can be dragged anywhere in the visibl
 observer:
 
 ```
-f = f₀ · (c − v_o,∥) / (c − v_s,∥)
+f = f₀ · (c − v_o,∥) / (c_e − v_s,∥)
 ```
+
+Here c is the current speed of sound and c_e the speed when the front left the source. They are
+equal unless *c* is changed while fronts are in flight. The denominator sets the wavelength
+λ = (c_e − v_s,∥)/f₀ of the train already emitted; the numerator is how fast the observer meets
+it now. So with nothing moving, changing *c* briefly shifts the heard frequency (to f₀·c/c_e) until
+the fronts emitted before the change have passed.
 
 where v_s,∥ = **v**_s · **d**̂ and v_o,∥ = **v**_o · **d**̂ (positive when motion is **along** **d**̂
 in the direction from source toward observer). This matches the implementation in `DopplerCalculator`
@@ -55,7 +61,9 @@ in the direction from source toward observer). This matches the implementation i
 
 ## Scenarios
 
-Keys 0–6 (or the scenario menu) set velocities without moving the objects:
+Keys 0–6 (or the scenario menu) put the source and observer back at their starting positions, clear
+the waves, and set these velocities. Pressing the current scenario's key again, or the restart button
+beside the menu, starts it over:
 
 | # | Scenario | Source velocity | Observer velocity |
 |---|---|---|---|
@@ -84,7 +92,8 @@ r(t) = ∫ c dt   (discrete steps: r ← r + c · Δt)
 
 The integral is taken over the current speed of sound, so lowering *c* slows every front already in
 flight, as it would in a real medium whose temperature changed. A front is removed once its radius
-exceeds the diagonal of the play area (≈ 11.7 km).
+exceeds the diagonal of the play area plus a 500 m margin on every side (at least ≈ 11.7 km), so it
+reaches every point of the visible area, however wide the window.
 
 **Arrival at observer.** A front has reached the observer when r ≥ |**x**_o − **x**_emit|. The
 observed-frequency readout applies the Doppler formula to the newest front that has arrived.

@@ -6,12 +6,14 @@
  */
 
 import {
-  type Bounds2,
+  AlignBox,
+  Bounds2,
   DerivedProperty,
+  HBox,
   Node,
   PhetFont,
   type ProfileColorProperty,
-  Range,
+  type Range,
   type ReadOnlyProperty,
   Text,
 } from "scenerystack";
@@ -28,7 +30,13 @@ type StatusTextOptions = {
   graphHeight: number;
   graphMargin: number;
   graphSpacing: number;
+  observedFrequencyRange: Range; // every value the readout can show, in Hertz (Hz)
 };
+
+// Gap between the observed-frequency readout and the shift label (view px)
+const READOUT_LABEL_SPACING = 20;
+// Baseline region of the row: its bottom sits this far below the top of the layout (view px)
+const ROW_BOTTOM = 25;
 
 /**
  * Component that displays status information for the simulation
@@ -36,6 +44,8 @@ type StatusTextOptions = {
 export class StatusTextNode extends Node {
   private readonly observedFrequencyDisplay: NumberDisplay;
   private readonly shiftStatusText: Text;
+  private readonly row: HBox;
+  private readonly alignBox: AlignBox;
 
   // Store color references
   private readonly textColorProperty: ProfileColorProperty;
@@ -70,7 +80,7 @@ export class StatusTextNode extends Node {
     const statusStringProperties = this.stringManager.getShiftStrings();
 
     // Create NumberDisplay for observed frequency
-    this.observedFrequencyDisplay = new NumberDisplay(observedFrequencyProperty, new Range(-100, 100), {
+    this.observedFrequencyDisplay = new NumberDisplay(observedFrequencyProperty, options.observedFrequencyRange, {
       decimalPlaces: 1,
       textOptions: {
         font: new PhetFont(14),
@@ -134,20 +144,30 @@ export class StatusTextNode extends Node {
       visibleProperty: visibleValuesProperty,
     });
 
-    // Position text elements
-    // Calculate the center position for the text elements
-    const centerX = options.layoutBounds.centerX;
+    // Lay the readout and the label out in a row that reflows when either changes width
+    // (a longer number, a runtime locale switch, or ?stringTest), centred on the layout.
+    this.row = new HBox({
+      children: [this.observedFrequencyDisplay, this.shiftStatusText],
+      spacing: READOUT_LABEL_SPACING,
+      align: "bottom",
+    });
+    this.alignBox = new AlignBox(this.row, {
+      alignBounds: new Bounds2(options.layoutBounds.minX, 0, options.layoutBounds.maxX, ROW_BOTTOM),
+      xAlign: "center",
+      yAlign: "bottom",
+    });
+    this.addChild(this.alignBox);
+  }
 
-    // Position observed frequency display near the center, slightly to the left
-    this.observedFrequencyDisplay.centerX = centerX - 10;
-    this.observedFrequencyDisplay.bottom = 25;
-
-    // Position shift status text to the right of the frequency display
-    this.shiftStatusText.left = this.observedFrequencyDisplay.right + 20; // Add some spacing between elements
-    this.shiftStatusText.bottom = 25;
-
-    // Add all elements to this node
-    this.addChild(this.observedFrequencyDisplay);
-    this.addChild(this.shiftStatusText);
+  /**
+   * Centre the row in the free horizontal span between the controls at the top of the screen,
+   * shrinking it if it would not fit (long translations, ?stringTest).
+   * @param minX - left edge of the free span, view px
+   * @param maxX - right edge of the free span, view px
+   */
+  public setHorizontalSpan(minX: number, maxX: number): void {
+    const width = Math.max(0, maxX - minX);
+    this.row.maxWidth = width;
+    this.alignBox.alignBounds = new Bounds2(minX, 0, minX + width, ROW_BOTTOM);
   }
 }

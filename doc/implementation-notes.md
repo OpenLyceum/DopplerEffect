@@ -62,13 +62,17 @@ drags update `MovableObject` position Properties on the model.
   radius) with a 10 ms cooldown, so fast fronts are not missed between frames and each front clicks
   exactly once (a static tolerance band made a front click on two consecutive frames).
 - **Subsonic by construction.** `soundSpeedProperty` is clamped to 171.5–686 m/s, and lowering it
-  rescales any velocity above 0.9·c, so the denominator c − v_s,∥ never approaches zero and fronts
+  rescales any velocity above 0.9·c. Fronts already in flight keep the c they were emitted at
+  (`Wave.soundSpeedAtEmission`), and the Doppler denominator uses it, so c_e − v_s,∥ ≥ 0.1·c_e never approaches zero and fronts
   never overtake one another (which `findObservedSignal` relies on).
 - **Dragging sets velocity.** `DragHandlerManager` maps the pointer's offset from the object to a
   velocity (`POSITION_TO_VELOCITY_FACTOR`), so a drag is motion with a Doppler shift rather than a
   teleport; keyboard drag of a focused object sets the same `KEYBOARD_SPEED` as the global arrows.
-- **Scenario presets.** `Scenario` enumeration + `SCENARIO_CONFIGS` set initial velocities and moving
-  flags without full reset; keyboard 0–6 loads scenarios.
+- **Scenario presets.** `Scenario` enumeration + `SCENARIO_CONFIGS` (speeds from
+  `PHYSICS.SCENARIO_SPEED`) reset positions, waves and graphs and set the velocities and moving flags,
+  without a full reset; keyboard 0–6 loads scenarios. `scenarioProperty` does not notify when set to its
+  current value, so `restartScenario()` replays one: the current scenario's key and the `RestartButton`
+  beside the combo box call it.
 - **Time reversal.** The step-backward button (negative Δt) restores the nearest earlier kinematic snapshot,
   truncates later states / trail points / waves, and rewinds the emission clock (`WaveGenerator.rewindTo`);
   waves are not duplicated in `SimulationState` snapshots.
@@ -85,7 +89,8 @@ drags update `MovableObject` position Properties on the model.
 - `step(dt)` applies `modelDt = dt · SCALE.TIME · timeSpeed`, moves the objects, expands and emits
   fronts, updates the observed signal and the waveform buffers, stores a `SimulationState`, and sets
   `waveDetectedProperty` for the microphone.
-- `WaveManager` mirrors `model.waves` (an `ObservableArray`) into circle nodes that fade with radius;
+- `WaveManager` mirrors `model.waves` (an `ObservableArray`) into circle nodes that fade to 0 at
+  `model.waveMaxRadiusProperty` (the radius `WaveGenerator` retires them at);
   no physics in the view.
 - `Sound.ts` plays the microphone click as a tambo `SoundGenerator`, muted by the sim's sound
   toggle; `main.ts` sets `supportsSound: true` so the Audio preferences tab appears.

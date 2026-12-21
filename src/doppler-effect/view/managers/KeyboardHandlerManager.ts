@@ -50,6 +50,7 @@ type KeyboardCallbacks = {
   onToggleTrails: () => void;
   onToggleHelp: () => void;
   onReset: () => void;
+  onRestartScenario: () => void;
 };
 
 /**
@@ -124,7 +125,7 @@ export class KeyboardHandlerManager {
         observerMovingProperty,
       );
       this.handleActions(key, callbacks, playProperty, microphoneEnabledProperty);
-      this.handleScenarioPresets(key, scenarioProperty);
+      this.handleScenarioPresets(key, scenarioProperty, callbacks);
       this.handleAdjustments(key, emittedFrequencyProperty, soundSpeedProperty, frequencyRange, soundSpeedRange);
     };
 
@@ -259,14 +260,24 @@ export class KeyboardHandlerManager {
   }
 
   /**
-   * Load a preset scenario from a number key
+   * Load a preset scenario from a number key; the key of the scenario already loaded restarts it
+   * (setting the Property to its current value would not notify).
    */
-  private handleScenarioPresets(key: OneKeyStroke, scenarioProperty: Property<Scenario>): void {
+  private handleScenarioPresets(
+    key: OneKeyStroke,
+    scenarioProperty: Property<Scenario>,
+    callbacks: KeyboardCallbacks,
+  ): void {
     if (!DopplerEffectHotkeyData.scenarios.hasKeyStroke(key)) {
       return;
     }
     const scenario = SCENARIO_BY_KEY[key];
-    if (scenario !== undefined) {
+    if (scenario === undefined) {
+      return;
+    }
+    if (scenario === scenarioProperty.value) {
+      callbacks.onRestartScenario();
+    } else {
       scenarioProperty.value = scenario;
     }
   }

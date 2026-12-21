@@ -22,6 +22,7 @@ export class WaveGenerator {
   private readonly getSourceVelocity: () => Vector2; // returns velocity in meters/second (m/s)
   private readonly getEmittedFrequency: () => number; // returns frequency in Hertz (Hz)
   private readonly getSoundSpeed: () => number; // returns speed in meters/second (m/s)
+  private readonly getMaxRadius: () => number; // returns the radius fronts are retired at in meters (m)
 
   // Time tracking (in seconds)
   private lastWaveTime: number = 0; // in seconds (s)
@@ -52,6 +53,7 @@ export class WaveGenerator {
     getSourceVelocity: () => Vector2, // returns velocity in meters/second (m/s)
     getEmittedFrequency: () => number, // returns frequency in Hertz (Hz)
     getSoundSpeed: () => number, // returns speed in meters/second (m/s)
+    getMaxRadius: () => number = () => WAVE.MAX_RADIUS, // returns the retirement radius in meters (m)
   ) {
     this.waves = waves;
     this.getSimulationTime = getSimulationTime;
@@ -59,6 +61,7 @@ export class WaveGenerator {
     this.getSourceVelocity = getSourceVelocity;
     this.getEmittedFrequency = getEmittedFrequency;
     this.getSoundSpeed = getSoundSpeed;
+    this.getMaxRadius = getMaxRadius;
     this.lastFrequency = getEmittedFrequency();
   }
 
@@ -98,6 +101,7 @@ export class WaveGenerator {
         birthTime: this.lastWaveTime, // in seconds (s)
         birthTravel: this.travelDistance - soundSpeed * lag, // in meters (m)
         sourceVelocity: sourceVelocity.copy(), // in meters/second (m/s)
+        soundSpeedAtEmission: soundSpeed, // in meters/second (m/s)
         sourceFrequency: frequency, // in Hertz (Hz)
         phaseAtEmission: 2 * Math.PI * this.emittedCount, // in radians (rad)
       };
@@ -160,6 +164,7 @@ export class WaveGenerator {
     this.travelDistance += modelDt * this.getSoundSpeed(); // in meters (m)
     this.travelHistory.push({ time: simulationTime, travel: this.travelDistance });
 
+    const maxRadius = this.getMaxRadius(); // in meters (m)
     for (let i = this.waves.length - 1; i >= 0; i--) {
       const wave = this.waves.get(i);
       wave.radius = this.travelDistance - wave.birthTravel; // in meters (m)
@@ -167,7 +172,7 @@ export class WaveGenerator {
       // A front is kept until it could no longer reach any point of the play area, so
       // even at the slowest sound speed it reaches an observer at the far side. Negative
       // radii only arise from time reversal.
-      if (wave.radius > WAVE.MAX_RADIUS || wave.radius < 0) {
+      if (wave.radius > maxRadius || wave.radius < 0) {
         this.waves.remove(wave);
       }
     }
@@ -242,7 +247,7 @@ export class WaveGenerator {
       this.travelHistory.splice(0, firstTravel);
     }
 
-    const cutoff = (this.travelHistory[0]?.travel ?? 0) - WAVE.MAX_RADIUS;
+    const cutoff = (this.travelHistory[0]?.travel ?? 0) - this.getMaxRadius();
     let firstKept = 0;
     while (firstKept < this.waveHistory.length && (this.waveHistory[firstKept]?.birthTravel ?? 0) < cutoff) {
       firstKept++;
@@ -295,17 +300,19 @@ export class WaveGenerator {
     this.waves.clear();
 
     // Find waves that should exist at the target time
+    const maxRadius = this.getMaxRadius(); // in meters (m)
     for (const wave of this.waveHistory) {
       // The front's radius at the target time follows from the travel recorded then,
       // so it is exact even if the speed of sound changed during the wave's lifetime.
       const radius = this.travelDistance - wave.birthTravel;
-      if (wave.birthTime <= targetTime && radius >= 0 && radius <= WAVE.MAX_RADIUS) {
+      if (wave.birthTime <= targetTime && radius >= 0 && radius <= maxRadius) {
         const restoredWave = {
           position: wave.position.copy(),
           radius: radius,
           birthTime: wave.birthTime,
           birthTravel: wave.birthTravel,
           sourceVelocity: wave.sourceVelocity.copy(),
+          soundSpeedAtEmission: wave.soundSpeedAtEmission,
           sourceFrequency: wave.sourceFrequency,
           phaseAtEmission: wave.phaseAtEmission,
         };

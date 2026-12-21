@@ -9,6 +9,7 @@ import {
   type ProfileColorProperty,
   Property,
   ResetAllButton,
+  RestartButton,
   roundSymmetric,
   Text,
   TimeControlNode,
@@ -57,6 +58,9 @@ const UI = {
   SCALE_MARK_LENGTH_M: 1000, // Length the scale mark represents, m
   SCALE_MARK_TOP_M: -2000, // Model y of the scale mark's top edge, m (below the play area's centre)
   SCALE_MARK_GAP: 30, // Gap between the scale mark and the Reset All button, px
+  RESTART_BUTTON_RADIUS: 14, // Radius of the restart-scenario button, px
+  RESTART_BUTTON_MARGIN: 4, // Margin around the restart-scenario button's icon, px
+  RESTART_BUTTON_GAP: 8, // Gap between the scenario combo box and its restart button, px
 } as const;
 
 // Inset of the movement bounds from the visible area, in meters (m)
@@ -125,6 +129,9 @@ export class DopplerEffectScreenView extends ScreenView {
   private readonly selectedObjectProperty: Property<"source" | "observer"> = new Property<"source" | "observer">(
     "source",
   );
+
+  // Speaks the scenario context response (set in the constructor with the other a11y responses)
+  private readonly announceScenario: (scenario: Scenario) => void;
 
   // Derived property for interface bounds
   private readonly interfaceBoundsProperty: TReadOnlyProperty<Bounds2>;
@@ -268,7 +275,12 @@ export class DopplerEffectScreenView extends ScreenView {
     this.objectLayer.addChild(this.microphoneNode);
 
     // Initialize managers
-    this.waveManager = new WaveManager(this.waveLayer, this.modelViewTransform, DopplerEffectColors.waveColorProperty);
+    this.waveManager = new WaveManager(
+      this.waveLayer,
+      this.modelViewTransform,
+      DopplerEffectColors.waveColorProperty,
+      this.model.waveMaxRadiusProperty,
+    );
 
     this.sourceDragManager = new DragHandlerManager(this.modelViewTransform, this.model.soundSpeedProperty);
     this.observerDragManager = new DragHandlerManager(this.modelViewTransform, this.model.soundSpeedProperty);
@@ -300,6 +312,7 @@ export class DopplerEffectScreenView extends ScreenView {
         graphHeight: UI.GRAPH_HEIGHT,
         graphMargin: UI.GRAPH_MARGIN,
         graphSpacing: UI.GRAPH_SPACING,
+        observedFrequencyRange: this.model.observedFrequencyRange,
       },
     );
     this.statusDisplayNode.setAccessibleName(a11yControls.statusInformationStringProperty);
@@ -343,17 +356,24 @@ export class DopplerEffectScreenView extends ScreenView {
       StringManager.getInstance().getA11yStrings().sim.controls.scenarioSelectorStringProperty,
     );
 
+    // Choosing the scenario already shown in the combo box does nothing (the Property does not
+    // change), so this button starts the current scenario over.
+    const restartScenarioButton = new RestartButton({
+      radius: UI.RESTART_BUTTON_RADIUS,
+      xMargin: UI.RESTART_BUTTON_MARGIN,
+      yMargin: UI.RESTART_BUTTON_MARGIN,
+      listener: () => this.restartScenario(),
+      accessibleName: a11yControls.restartScenarioStringProperty,
+    });
+
     // Add to control layer
     this.controlLayer.addChild(scenarioComboBoxNode);
+    this.controlLayer.addChild(restartScenarioButton);
     this.controlLayer.addChild(listParentNode);
     // Setup reset all button
     const resetAllButtonNode = new ResetAllButton({
       ...FLAT_RESET_ALL_BUTTON_OPTIONS,
-      listener: () => {
-        this.interruptSubtreeInput(); // Stop any ongoing interactions
-        model.reset();
-        this.reset();
-      },
+      listener: () => this.resetAll(),
     });
     resetAllButtonNode.setAccessibleName(a11yControls.resetSimulationStringProperty);
     this.controlLayer.addChild(resetAllButtonNode);
@@ -417,11 +437,8 @@ export class DopplerEffectScreenView extends ScreenView {
         onToggleHelp: () => {
           this.keyboardHelpVisibleProperty.value = !this.keyboardHelpVisibleProperty.value;
         },
-        onReset: () => {
-          this.interruptSubtreeInput(); // Stop any ongoing interactions
-          this.model.reset();
-          this.reset();
-        },
+        onReset: () => this.resetAll(),
+        onRestartScenario: () => this.restartScenario(),
       },
       this.model.playProperty,
       this.model.sourceVelocityProperty,
@@ -484,6 +501,12 @@ export class DopplerEffectScreenView extends ScreenView {
       timeControlNode.bottom = interfaceBounds.bottom - UI.SCREEN_MARGIN;
       scenarioComboBoxNode.left = interfaceBounds.minX + UI.SCREEN_MARGIN;
       scenarioComboBoxNode.top = interfaceBounds.top + UI.SCREEN_MARGIN;
+      restartScenarioButton.left = scenarioComboBoxNode.right + UI.RESTART_BUTTON_GAP;
+      restartScenarioButton.centerY = scenarioComboBoxNode.centerY;
+      this.statusDisplayNode.setHorizontalSpan(
+        restartScenarioButton.right + UI.SCREEN_MARGIN,
+        this.graphLayer.left - UI.SCREEN_MARGIN,
+      );
       scaleMarkNode.right = resetAllButtonNode.left - UI.SCALE_MARK_GAP;
     });
 
@@ -496,6 +519,7 @@ export class DopplerEffectScreenView extends ScreenView {
       this.statusDisplayNode,
       this.controlPanel,
       scenarioComboBoxNode,
+      restartScenarioButton,
       listParentNode,
       scaleMarkNode,
       timeControlNode,
@@ -519,6 +543,7 @@ export class DopplerEffectScreenView extends ScreenView {
       this.addAccessibleContextResponse(scenarioUtterance);
     };
     this.model.scenarioProperty.lazyLink(onScenarioChange);
+    this.announceScenario = onScenarioChange;
 
     const playUtterance = new Utterance();
     const onPlayChange = (isPlaying: boolean) => {
@@ -556,6 +581,24 @@ export class DopplerEffectScreenView extends ScreenView {
         this.model.microphoneEnabledProperty.unlink(onMicrophoneChange);
       },
     });
+  }
+
+  /**
+   * Reset All: stop any ongoing interaction, then reset the model and this view.
+   */
+  private resetAll(): void {
+    this.interruptSubtreeInput();
+    this.model.reset();
+    this.reset();
+  }
+
+  /**
+   * Start the current scenario over and announce it, as choosing it in the combo box would.
+   */
+  private restartScenario(): void {
+    this.interruptSubtreeInput();
+    this.model.restartScenario();
+    this.announceScenario(this.model.scenarioProperty.value);
   }
 
   /**
@@ -659,12 +702,12 @@ export class DopplerEffectScreenView extends ScreenView {
    */
   private updateSelectionHighlight(): void {
     if (this.selectedObjectProperty.value === "source") {
-      this.selectionHighlightCircle.radius = UI.SOURCE_RADIUS + 5;
+      this.selectionHighlightCircle.radius = UI.SOURCE_RADIUS + UI.SELECTION_HIGHLIGHT_PADDING;
       this.selectionHighlightCircle.center = this.modelViewTransform.modelToViewPosition(
         this.model.sourcePositionProperty.value,
       );
     } else {
-      this.selectionHighlightCircle.radius = UI.OBSERVER_RADIUS + 5;
+      this.selectionHighlightCircle.radius = UI.OBSERVER_RADIUS + UI.SELECTION_HIGHLIGHT_PADDING;
       this.selectionHighlightCircle.center = this.modelViewTransform.modelToViewPosition(
         this.model.observerPositionProperty.value,
       );

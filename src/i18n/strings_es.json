@@ -24,8 +24,8 @@
     "observedFrequency": "Frec. observada: {{value}} Hz"
   },
   "shift": {
-    "blueshift": "Desplazado al azul (acercándose)",
-    "redshift": "Desplazado al rojo (alejándose)"
+    "blueshift": "Desplazado al azul (tono más agudo)",
+    "redshift": "Desplazado al rojo (tono más grave)"
   },
   "help": {
     "sections": {
@@ -50,7 +50,7 @@
       "soundSpeed": "Ajustar la velocidad del sonido"
     },
     "scenarioKeys": {
-      "freePlay": "Cargar escenarios predefinidos (0-6)",
+      "freePlay": "Cargar o reiniciar escenarios predefinidos (0-6)",
       "sourceApproaching": "Fuente acercándose al observador",
       "sourceReceding": "Fuente alejándose del observador",
       "observerApproaching": "Observador acercándose a la fuente",
@@ -100,7 +100,8 @@
         "soundSpeed": "Velocidad del sonido",
         "soundSpeedHelp": "Ajusta la velocidad a la que viajan las ondas de sonido.",
         "emittedFrequency": "Frecuencia emitida",
-        "emittedFrequencyHelp": "Ajusta la frecuencia de la fuente de sonido."
+        "emittedFrequencyHelp": "Ajusta la frecuencia de la fuente de sonido.",
+        "restartScenario": "Reiniciar escenario"
       },
       "responses": {
         "scenarioChanged": "Escenario cambiado a {{scenario}}. Frecuencia observada {{observed}} hercios.",
@@ -127,7 +128,7 @@
           "soundSpeed": "Presiona . (punto) para aumentar o , (coma) para disminuir la velocidad del sonido."
         },
         "scenarioKeys": {
-          "freePlay": "Usa las teclas numéricas 0-6 para cargar diferentes escenarios: 0 para juego libre, 1 para fuente acercándose, 2 para fuente alejándose, 3 para observador acercándose, 4 para observador alejándose, 5 para movimiento en la misma dirección y 6 para movimiento perpendicular.",
+          "freePlay": "Usa las teclas numéricas 0-6 para cargar diferentes escenarios, o pulsa de nuevo la tecla del escenario actual para reiniciarlo: 0 para juego libre, 1 para fuente acercándose, 2 para fuente alejándose, 3 para observador acercándose, 4 para observador alejándose, 5 para movimiento en la misma dirección y 6 para movimiento perpendicular.",
           "sourceApproaching": "Presiona 1 para ver la fuente acercándose a un observador estacionario.",
           "sourceReceding": "Presiona 2 para ver la fuente alejándose de un observador estacionario.",
           "observerApproaching": "Presiona 3 para ver el observador acercándose a una fuente estacionaria.",

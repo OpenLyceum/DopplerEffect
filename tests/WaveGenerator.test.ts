@@ -137,6 +137,7 @@ describe("WaveGenerator.detectWaveAt", () => {
       birthTime: 0,
       birthTravel: 0,
       sourceVelocity: new Vector2(0, 0),
+      soundSpeedAtEmission: 343,
       sourceFrequency: 10,
       phaseAtEmission: 0,
     });
@@ -170,6 +171,7 @@ describe("WaveGenerator.detectWaveAt", () => {
       birthTime: 0,
       birthTravel: 0,
       sourceVelocity: new Vector2(0, 0),
+      soundSpeedAtEmission: 343,
       sourceFrequency: 10,
       phaseAtEmission: 0,
     });
@@ -190,6 +192,7 @@ describe("WaveGenerator.detectWaveAt", () => {
       birthTime: 0,
       birthTravel: 0,
       sourceVelocity: new Vector2(0, 0),
+      soundSpeedAtEmission: 343,
       sourceFrequency: 10,
       phaseAtEmission: 0,
     });

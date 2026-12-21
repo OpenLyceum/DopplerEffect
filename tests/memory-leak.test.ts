@@ -20,6 +20,7 @@ function createAndDropCalculator(): WeakRef<object> {
     birthTime: 0,
     birthTravel: 0,
     sourceVelocity: new Vector2(0, 0),
+    soundSpeedAtEmission: 343,
     sourceFrequency: 1000,
     phaseAtEmission: 0,
   };
@@ -125,6 +126,7 @@ function addAndRemoveWaveNode(manager: WaveManager, layer: Node): WeakRef<object
     birthTime: 0,
     birthTravel: 0,
     sourceVelocity: new Vector2(0, 0),
+    soundSpeedAtEmission: 343,
     sourceFrequency: 1,
     phaseAtEmission: 0,
   };

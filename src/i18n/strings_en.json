@@ -24,8 +24,8 @@
     "observedFrequency": "Observed Freq.: {{value}} Hz"
   },
   "shift": {
-    "blueshift": "Blueshifted (approaching)",
-    "redshift": "Redshifted (receding)"
+    "blueshift": "Blueshifted (higher pitch)",
+    "redshift": "Redshifted (lower pitch)"
   },
   "help": {
     "sections": {
@@ -50,7 +50,7 @@
       "soundSpeed": "Adjust sound speed"
     },
     "scenarioKeys": {
-      "freePlay": "Load preset scenarios (0-6)",
+      "freePlay": "Load or restart preset scenarios (0-6)",
       "sourceApproaching": "Source approaching observer",
       "sourceReceding": "Source moving away from observer",
       "observerApproaching": "Observer approaching source",
@@ -100,7 +100,8 @@
         "soundSpeed": "Sound speed",
         "soundSpeedHelp": "Adjust how fast sound waves travel.",
         "emittedFrequency": "Emitted frequency",
-        "emittedFrequencyHelp": "Adjust the frequency of the sound source."
+        "emittedFrequencyHelp": "Adjust the frequency of the sound source.",
+        "restartScenario": "Restart scenario"
       },
       "responses": {
         "scenarioChanged": "Scenario changed to {{scenario}}. Observed frequency {{observed}} hertz.",
@@ -127,7 +128,7 @@
           "soundSpeed": "Press . (period) to increase or , (comma) to decrease the speed of sound."
         },
         "scenarioKeys": {
-          "freePlay": "Use number keys 0-6 to load different scenarios: 0 for free play, 1 for source approaching, 2 for source receding, 3 for observer approaching, 4 for observer receding, 5 for same direction motion, and 6 for perpendicular motion.",
+          "freePlay": "Use number keys 0-6 to load different scenarios, or press the current scenario's key again to restart it: 0 for free play, 1 for source approaching, 2 for source receding, 3 for observer approaching, 4 for observer receding, 5 for same direction motion, and 6 for perpendicular motion.",
           "sourceApproaching": "Press 1 to see the source approaching a stationary observer.",
           "sourceReceding": "Press 2 to see the source moving away from a stationary observer.",
           "observerApproaching": "Press 3 to see the observer approaching a stationary source.",

@@ -31,14 +31,19 @@ export class DopplerCalculator {
     const sourceVelocityComponent = wave.sourceVelocity.dot(direction); // in meters per second (m/s)
     const observerVelocityComponent = observerVelocity.dot(direction); // in meters per second (m/s)
 
-    // Calculate observed frequency using Doppler formula:
-    // f' = f * (v - v_o) / (v - v_s)
-    // where f is emitted frequency, v is sound speed,
-    // v_o is observer velocity component, v_s is source velocity component
+    // Calculate observed frequency using the Doppler formula:
+    // f' = f * (c - v_o) / (c_e - v_s)
+    // where f is the emitted frequency, v_o and v_s are the observer and source velocity
+    // components, c is the current sound speed and c_e the sound speed at emission. The
+    // denominator fixes the wavelength (c_e - v_s) / f of the train already in flight, and
+    // the numerator is the rate at which the observer meets it now. The two are equal
+    // while c is constant; using the current c in both made the readout negative or
+    // unbounded when c was lowered below a front's source speed (c_e - v_s > 0 always holds,
+    // the source being kept below 0.9 c_e when the front left it).
     const observedFrequency =
       (wave.sourceFrequency * // in Hertz (Hz)
         (soundSpeed - observerVelocityComponent)) / // in meters per second (m/s)
-      (soundSpeed - sourceVelocityComponent); // in meters per second (m/s) // result in Hertz (Hz)
+      (wave.soundSpeedAtEmission - sourceVelocityComponent); // in meters per second (m/s) // result in Hertz (Hz)
 
     return observedFrequency; // in Hertz (Hz)
   }

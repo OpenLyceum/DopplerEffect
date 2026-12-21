@@ -31,16 +31,19 @@ Physics for educators: `doc/model.md`. Architecture: `doc/implementation-notes.m
 | `timeSpeedProperty` | `EnumerationProperty<TimeSpeed>` | NORMAL / SLOW |
 | `movementBoundsProperty` | `Property<Bounds2>` | region source/observer may move in (view keeps it = visible area) |
 | `waves` | `ObservableArray<Wave>` | expanding wavefronts |
+| `waveMaxRadiusProperty` | `TReadOnlyProperty<number>` | radius fronts are retired at (m), from the movement bounds |
+| `observedFrequencyRange` | `Range` | every reachable observed frequency (Hz), sizes the readout |
 
 Trail / grid / value visibility are view-only Properties on `DopplerEffectScreenView`.
 
 ### Stepping & numerics
 
-- Observed frequency: `f' = f · (v − vₒ) / (v − vₛ)` where `vₒ` and `vₛ` are velocity components **along the line of sight**.
+- Observed frequency: `f' = f · (c − vₒ) / (cₑ − vₛ)` where `vₒ` and `vₛ` are velocity components **along the line of sight**, *c* is the current speed of sound and *cₑ* the speed when the front was emitted.
 - Each wavefront expands from the source position **at emission**; radius grows at `c`. Wave restoration on time-scrub uses `WaveGenerator`'s own history (not snapshotted in `SimulationState`), pruned to what the 1000-step state history can still restore.
 - **Step backward** (the only reverse path; `TimeSpeed` has no negative rate) restores the nearest *earlier* snapshot and truncates everything after it (states, trails, wave history, emission clock), so replaying forward is a single timeline.
-- Sources/observers stop at `movementBoundsProperty`; velocities are clamped to `0.9·c` when *c* is lowered (no supersonic denominator).
-- Keyboard presets `0`–`6` load scenario configurations.
+- Sources/observers stop at `movementBoundsProperty`; velocities are clamped to `0.9·c` when *c* is lowered. That clamp only covers new fronts: each `Wave` stores `soundSpeedAtEmission`, and `DopplerCalculator` divides by `c_emission − vₛ` (the wavelength of the train in flight), so fronts emitted before a drop in *c* never give a negative or unbounded readout.
+- Keyboard presets `0`–`6` load scenario configurations; the key of the scenario already loaded restarts it (`model.restartScenario()`), as does the restart button beside the scenario combo box. Setting `scenarioProperty` to its current value does not notify, so this is the only way to replay a preset.
+- Fronts are retired at `waveMaxRadiusProperty`: the diagonal of `movementBoundsProperty` plus `WAVE.RETIREMENT_MARGIN` on every side, never less than `WAVE.MAX_RADIUS`. Wide windows therefore keep fronts long enough to reach the far edge; `WaveManager` fades fronts to 0 at the same radius.
 
 ### Keyboard
 
@@ -77,6 +80,7 @@ Actual specs:
 - `tests/DopplerCalculator.test.ts`
 - `tests/DopplerEffectModel.test.ts` — scenario/emission, mic detection, bounds, history, step-back regressions
 - `tests/WaveGenerator.test.ts`
+- `tests/WaveformManager.test.ts`
 - `tests/memory-leak.test.ts`
 
 Run `npm test`. CI runs the suite when a `test` script is present.

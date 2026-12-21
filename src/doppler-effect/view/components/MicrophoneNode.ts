@@ -18,7 +18,7 @@ import {
   type TReadOnlyProperty,
   type Vector2,
 } from "scenerystack";
-import { stepTimer } from "scenerystack/axon";
+import { stepTimer, type TimerListener } from "scenerystack/axon";
 import DopplerEffectColors from "../../../DopplerEffectColors.js";
 import { StringManager } from "../../../i18n/StringManager.js";
 import { Sound } from "../utils/Sound.js";
@@ -68,6 +68,9 @@ export class MicrophoneNode extends Node {
   // Microphone visual elements
   private readonly detectionRing: Circle;
   private readonly clickSound: Sound;
+  // Pending timeout that hides the detection ring; replaced on each detection so a later
+  // click is never cut short by an earlier one's timer.
+  private hideRingTimeout: TimerListener | null = null;
 
   /**
    * Create a new microphone node
@@ -200,7 +203,11 @@ export class MicrophoneNode extends Node {
 
       // Hide ring after a short delay. stepTimer (not window.setTimeout) is driven by the
       // sim's animation loop, so the callback runs in step with rendering.
-      stepTimer.setTimeout(() => {
+      if (this.hideRingTimeout) {
+        stepTimer.clearTimeout(this.hideRingTimeout);
+      }
+      this.hideRingTimeout = stepTimer.setTimeout(() => {
+        this.hideRingTimeout = null;
         this.detectionRing.visible = false;
       }, MICROPHONE.DETECTION_FLASH_DURATION);
     }

@@ -4,7 +4,14 @@
  * Manages the visualization of propagating waves in the Doppler Effect simulation.
  */
 
-import { Circle, type ModelViewTransform2, type Node, type ProfileColorProperty } from "scenerystack";
+import {
+  Circle,
+  type ModelViewTransform2,
+  type Node,
+  type ProfileColorProperty,
+  TinyProperty,
+  type TReadOnlyProperty,
+} from "scenerystack";
 import DopplerEffectColors from "../../../DopplerEffectColors.js";
 import { WAVE } from "../../../DopplerEffectConstants.js";
 import type { Wave } from "../../model/DopplerEffectModel.js";
@@ -20,6 +27,7 @@ export class WaveManager {
   // Map to track wave nodes
   private readonly waveNodesMap: Map<Wave, Circle> = new Map();
   private readonly waveColorProperty: ProfileColorProperty;
+  private readonly maxRadiusProperty: TReadOnlyProperty<number>;
 
   /**
    * Constructor for the WaveManager
@@ -27,16 +35,19 @@ export class WaveManager {
    * @param waveLayer - Node that will contain the wave visualizations
    * @param modelViewTransform - Transform to convert model coordinates to view coordinates
    * @param waveColorProperty - Color property for the wave circles
+   * @param maxRadiusProperty - Radius at which fronts are retired, in meters (m); fronts fade out towards it
    */
   constructor(
     waveLayer: Node,
     modelViewTransform: ModelViewTransform2,
     waveColorProperty: ProfileColorProperty = DopplerEffectColors.waveColorProperty,
+    maxRadiusProperty: TReadOnlyProperty<number> = new TinyProperty(WAVE.MAX_RADIUS),
   ) {
     this.waveLayer = waveLayer;
     this.modelViewTransform = modelViewTransform;
     // Keep the Property so new and existing waves follow Projector Mode switches.
     this.waveColorProperty = waveColorProperty;
+    this.maxRadiusProperty = maxRadiusProperty;
   }
 
   /**
@@ -97,7 +108,7 @@ export class WaveManager {
       waveNode.radius = this.modelViewTransform.modelToViewDeltaX(wave.radius);
 
       // Fade with distance travelled, reaching 0 when the front is retired
-      const opacity = WAVE.INITIAL_OPACITY * (1 - wave.radius / WAVE.MAX_RADIUS);
+      const opacity = WAVE.INITIAL_OPACITY * (1 - wave.radius / this.maxRadiusProperty.value);
 
       // Clamp opacity between 0 and 1
       waveNode.opacity = Math.min(1, Math.max(0, opacity));
