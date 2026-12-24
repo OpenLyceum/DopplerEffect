@@ -29,7 +29,9 @@ Physics for educators: `doc/model.md`. Architecture: `doc/implementation-notes.m
 | `soundSpeedProperty` | `NumberProperty` | medium speed *c* |
 | `playProperty` | `BooleanProperty` | play/pause |
 | `timeSpeedProperty` | `EnumerationProperty<TimeSpeed>` | NORMAL / SLOW |
-| `movementBoundsProperty` | `Property<Bounds2>` | region source/observer may move in (view keeps it = visible area) |
+| `movementBoundsProperty` | `Property<Bounds2>` | region source/observer may move in (view keeps it = visible area less the controls) |
+| `dopplerShiftProperty` | `TReadOnlyProperty<"higher" \| "lower" \| "none" \| null>` | shift of the arriving sound against the frequency *it* left at; null before any arrives |
+| `wavesDetectedEmitter` | `Emitter<[number]>` | fronts that passed the microphone in a step |
 | `waves` | `ObservableArray<Wave>` | expanding wavefronts |
 | `waveMaxRadiusProperty` | `TReadOnlyProperty<number>` | radius fronts are retired at (m), from the movement bounds |
 | `observedFrequencyRange` | `Range` | every reachable observed frequency (Hz), sizes the readout |
@@ -47,14 +49,14 @@ Trail / grid / value visibility are view-only Properties on `DopplerEffectScreen
 
 ### Keyboard
 
-All shortcuts live in `DopplerEffectHotkeyData` (one window `keydown` listener in `KeyboardHandlerManager`; the help dialog rows come from the same data). Ctrl/Cmd/Alt combos are ignored. When a focused interactive element (button, draggable object, …) is the target, Space and the movement keys are left to it; a focused source/observer's own keyboard drag sets the same persistent `PHYSICS.KEYBOARD_SPEED` velocity as the global arrow keys.
+All shortcuts live in `DopplerEffectHotkeyData` (one window `keydown` listener in `KeyboardHandlerManager`; the help dialog rows come from the same data). Ctrl/Cmd/Alt combos are ignored. A focused control keeps only the keys it uses (`isKeyOwnedByTarget`); X stops the selected object and H opens the standard Keyboard Shortcuts dialog. A focused source/observer's own keyboard drag sets the same persistent `PHYSICS.KEYBOARD_SPEED` velocity as the global arrow keys.
 
 ## Accessibility
 
 Follows the shared [OpenLyceum accessibility convention](https://github.com/OpenLyceum/Baton/blob/main/ACCESSIBILITY.md).
 `DopplerEffectScreenView` registers `DopplerEffectScreenSummaryContent` (live current-details: emitted/observed
-frequency + play state) via the `screenSummaryContent` super-option, and orders the PDOM through a wrapper
-`Node`. A11y strings live under the top-level `a11y` key in each locale JSON, via
+frequency + play state) via the `screenSummaryContent` super-option, and orders the PDOM through
+`pdomPlayAreaNode` (objects, observed-sound sentence) and `pdomControlAreaNode` (controls). A11y strings live under the top-level `a11y` key in each locale JSON, via
 `StringManager.getA11yStrings().sim`.
 
 ## Compliance carve-outs
@@ -81,6 +83,8 @@ Actual specs:
 - `tests/DopplerEffectModel.test.ts` — scenario/emission, mic detection, bounds, history, step-back regressions
 - `tests/WaveGenerator.test.ts`
 - `tests/WaveformManager.test.ts`
+- `tests/DopplerEffectColors.test.ts`
+- `tests/browser/input-and-layout.spec.ts` (`npm run test:browser`; not run by `npm test`)
 - `tests/memory-leak.test.ts`
 
 Run `npm test`. CI runs the suite when a `test` script is present.

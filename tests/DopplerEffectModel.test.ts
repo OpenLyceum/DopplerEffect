@@ -1,6 +1,13 @@
 import { Bounds2, Vector2 } from "scenerystack";
 import { describe, expect, it } from "vitest";
-import { INITIAL_POSITIONS, PHYSICS, WAVE, WAVEFORM, type WaveformPoint } from "../src/DopplerEffectConstants.js";
+import {
+  INITIAL_POSITIONS,
+  PHYSICS,
+  TRAIL,
+  WAVE,
+  WAVEFORM,
+  type WaveformPoint,
+} from "../src/DopplerEffectConstants.js";
 import { DopplerEffectModel, Scenario } from "../src/doppler-effect/model/DopplerEffectModel.js";
 
 const DT = 1 / 60;
@@ -50,12 +57,10 @@ describe("DopplerEffectModel", () => {
       model.microphoneEnabledProperty.value = true;
       model.microphonePositionProperty.value = new Vector2(-500 + offset, 0);
       let detections = 0;
-      for (let i = 0; i < 8 * 60; i++) {
-        model.step(DT);
-        if (model.waveDetectedProperty.value) {
-          detections++;
-        }
-      }
+      model.wavesDetectedEmitter.addListener((count) => {
+        detections += count;
+      });
+      run(model, 8);
       // Fronts emitted early enough to reach the mic (500 m - offset away) within 8 s
       expect(detections).toBe(Math.floor((8 - (500 - offset) / PHYSICS.SOUND_SPEED) * PHYSICS.EMITTED_FREQ));
     }
@@ -146,10 +151,10 @@ describe("DopplerEffectModel", () => {
     model.microphoneEnabledProperty.value = true;
     model.microphonePositionProperty.value = new Vector2(7500, 0);
     let clicks = 0;
-    for (let i = 0; i < Math.round(50 / DT); i++) {
-      model.step(DT);
-      clicks += model.waveDetectedProperty.value ? 1 : 0;
-    }
+    model.wavesDetectedEmitter.addListener((count) => {
+      clicks += count;
+    });
+    run(model, 50);
     expect(clicks).toBeGreaterThan(0);
   });
 
@@ -296,5 +301,126 @@ describe("parameter edits across rewind", () => {
     model.soundSpeedProperty.value = originalSpeed * 0.75;
     model.step(DT, true);
     expect(fronts()).toEqual(expected);
+  });
+});
+
+describe("Doppler shift", () => {
+  it("is unknown until the first front arrives", () => {
+    const model = new DopplerEffectModel();
+    model.scenarioProperty.value = Scenario.SOURCE_APPROACHING;
+    run(model, 3);
+    expect(model.dopplerShiftProperty.value).toBe(null);
+    run(model, 7);
+    expect(model.dopplerShiftProperty.value).toBe("higher");
+    model.restartScenario();
+    expect(model.dopplerShiftProperty.value).toBe(null);
+    run(model, 10);
+    model.reset();
+    expect(model.dopplerShiftProperty.value).toBe(null);
+  });
+
+  it("stays none when only the emitted frequency changes and nothing moves", () => {
+    const model = new DopplerEffectModel();
+    run(model, 8);
+    for (const frequency of [8, 3]) {
+      model.emittedFrequencyProperty.value = frequency;
+      expect(model.dopplerShiftProperty.value).toBe("none"); // also while paused, before any step
+      for (let i = 0; i < 8 * 60; i++) {
+        model.step(DT);
+        expect(model.dopplerShiftProperty.value).toBe("none");
+      }
+      expect(model.observedFrequencyProperty.value).toBeCloseTo(frequency, 9);
+    }
+  });
+
+  it("does not report rounding error as a shift", () => {
+    const model = new DopplerEffectModel();
+    model.soundSpeedProperty.value = 172;
+    model.emittedFrequencyProperty.value = 0.8;
+    model.restartScenario();
+    run(model, 16);
+    expect(model.observedFrequencyProperty.value).not.toBe(0.8); // the exact comparison would fail
+    expect(model.dopplerShiftProperty.value).toBe("none");
+  });
+
+  it("passes from higher through none to lower as the perpendicular source crosses the line", () => {
+    const model = new DopplerEffectModel();
+    model.scenarioProperty.value = Scenario.PERPENDICULAR;
+    const shifts: unknown[] = [];
+    model.dopplerShiftProperty.lazyLink((shift) => shifts.push(shift));
+    run(model, 25);
+    expect(shifts).toEqual(["higher", "none", "lower"]);
+  });
+});
+
+describe("microphone at a high observed frequency", () => {
+  it("reports every front, including those that pass on consecutive frames", () => {
+    const model = new DopplerEffectModel();
+    model.microphoneEnabledProperty.value = true;
+    model.microphonePositionProperty.value = new Vector2(1000, 0);
+    model.emittedFrequencyProperty.value = 8;
+    model.sourceVelocityProperty.value = new Vector2(PHYSICS.SOUND_SPEED * PHYSICS.MAX_SPEED_FACTOR, 0);
+    model.sourceMovingProperty.value = true;
+    let clicks = 0;
+    model.wavesDetectedEmitter.addListener((count) => {
+      clicks += count;
+    });
+    run(model, 6.4); // just before the source itself gets there
+    const passed = Array.from(model.waves).filter(
+      (wave) => wave.position.distance(model.microphonePositionProperty.value) <= wave.radius,
+    ).length;
+    expect(passed).toBeGreaterThan(40);
+    expect(clicks).toBe(passed);
+  });
+
+  it("reports a front again after stepping back over it", () => {
+    const model = new DopplerEffectModel();
+    model.microphoneEnabledProperty.value = true;
+    model.playProperty.value = false;
+    let clicks = 0;
+    model.wavesDetectedEmitter.addListener((count) => {
+      clicks += count;
+    });
+    for (let i = 0; i < 1000 && clicks === 0; i++) {
+      model.step(DT, true);
+    }
+    expect(clicks).toBe(1);
+    model.step(-DT, true);
+    expect(clicks).toBe(1);
+    model.step(DT, true);
+    expect(clicks).toBe(2);
+  });
+});
+
+describe("movement bounds and trails", () => {
+  it("brings resting objects and the microphone back inside when the bounds shrink", () => {
+    const model = new DopplerEffectModel();
+    model.movementBoundsProperty.value = new Bounds2(-9000, -3000, 9000, 3000);
+    model.observerPositionProperty.value = new Vector2(7000, 0);
+    model.microphonePositionProperty.value = new Vector2(7000, 500);
+    const shrunk = new Bounds2(-4000, -2500, 2700, 2500);
+    model.movementBoundsProperty.value = shrunk;
+    expect(model.observerPositionProperty.value.x).toBe(2700);
+    expect(model.microphonePositionProperty.value.x).toBe(2700);
+    expect(model.microphonePositionProperty.value.y).toBe(500);
+    expect(model.sourcePositionProperty.value.equals(INITIAL_POSITIONS.SOURCE)).toBe(true);
+  });
+
+  it("keeps a full trail after a long step back", () => {
+    const model = new DopplerEffectModel();
+    model.scenarioProperty.value = Scenario.SOURCE_APPROACHING;
+    run(model, 9.5);
+    const expected = model.sourceTrail.length;
+    run(model, 5.5);
+    for (let i = 0; i < 5.5 * 60; i++) {
+      model.step(-DT, true);
+    }
+    const now = model.simulationTimeProperty.value;
+    expect(now).toBeCloseTo(9.5, 5);
+    expect(Math.abs(model.sourceTrail.length - expected)).toBeLessThanOrEqual(1);
+    for (const point of model.sourceTrail) {
+      expect(point.timestamp).toBeGreaterThanOrEqual(now - TRAIL.MAX_AGE);
+      expect(point.timestamp).toBeLessThanOrEqual(now);
+    }
   });
 });

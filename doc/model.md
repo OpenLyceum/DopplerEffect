@@ -75,10 +75,16 @@ beside the menu, starts it over:
 | 5 | Same direction | +100 m/s (x) | +100 m/s (x) |
 | 6 | Perpendicular | +100 m/s (y) | 0 |
 
+The perpendicular scenario starts the source 1000 m below its usual place, so it crosses the horizontal
+line through the observer. Sound emitted during the crossing (heard about 6 s later) has no first-order shift; sound
+emitted before it is shifted up and sound emitted after it is shifted down.
+
 "Approaching" and "receding" assume the default layout (source on the left). With c = 343 m/s the
 source-approaching case gives f = 4 × 343/243 ≈ 5.65 Hz, and the observer-approaching case
 f = 4 × 443/343 ≈ 5.17 Hz: equal speeds, unequal shifts. Arrow keys give the selected object a
-steady 100 m/s; dragging sets a velocity proportional to how far the pointer leads the object.
+steady 100 m/s until X stops it. While the pointer is down, dragging sets a velocity proportional to how
+far the pointer leads the object, so the object slows as it catches up with a pointer held still. On release
+it keeps the velocity it has then; clicking an object (no lead) stops it.
 
 ## Wave emission and observation
 
@@ -96,7 +102,10 @@ exceeds the diagonal of the play area plus a 500 m margin on every side (at leas
 reaches every point of the visible area, however wide the window.
 
 **Arrival at observer.** A front has reached the observer when r ≥ |**x**_o − **x**_emit|. The
-observed-frequency readout applies the Doppler formula to the newest front that has arrived.
+observed-frequency readout applies the Doppler formula to the newest front that has arrived, and shows a
+dash until there is one. The "blueshifted" / "redshifted" label compares that reading with the frequency at
+which the *same* front left the source, not with the source's present setting, so changing f₀ alone never
+shows a shift. Differences below 0.05 Hz, half the last displayed digit, are not labelled.
 
 **Waveform graphs.** Both graphs plot cos φ against time over the last 2 s, with the present at the
 right edge and a grid line every 0.5 s, so students can count cycles per grid square to compare
@@ -127,6 +136,8 @@ microphone is off by default (Preferences → Simulation, or `?microphoneEnabled
 - **Discrete time.** Positions advance with one explicit step per frame; a front emitted part-way
   through a step is placed with the radius it would have reached, so wavefront spacing does not
   depend on the frame rate.
+- **Visible region.** Moving objects stop short of the window edge, the control panel and the scenario
+  menu.
 - **Step back** restores only the last 1000 steps; it rebuilds positions, wavefronts and graphs from
   recorded history rather than integrating backwards.
 - The emitted frequency (0.8–8 Hz) is far below audible pitch so that individual fronts can be

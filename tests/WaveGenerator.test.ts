@@ -107,7 +107,7 @@ describe("WaveGenerator.generateWaves", () => {
   });
 });
 
-describe("WaveGenerator.detectWaveAt", () => {
+describe("WaveGenerator.countWavesCrossing", () => {
   const soundSpeed = 343;
   // ~60 fps step: front advances soundSpeed * dt ~= 5.7 m, larger than the
   // legacy ±2 m detection band — the case that previously failed to detect.
@@ -152,7 +152,7 @@ describe("WaveGenerator.detectWaveAt", () => {
         throw new Error("test fixture: expected wave at index 0");
       }
       wave.radius += dt * soundSpeed;
-      if (generator.detectWaveAt(micPosition, time, dt)) {
+      if (generator.countWavesCrossing(micPosition, dt) > 0) {
         detected = true;
         break;
       }
@@ -177,31 +177,27 @@ describe("WaveGenerator.detectWaveAt", () => {
     });
 
     // Microphone well beyond the front and beyond the per-step advance.
-    expect(generator.detectWaveAt(new Vector2(100, 0), time, dt)).toBe(false);
+    expect(generator.countWavesCrossing(new Vector2(100, 0), dt)).toBe(0);
   });
 
-  it("respects the detection cooldown", () => {
-    let time = 0;
+  it("counts every front that crosses in the same step, once each", () => {
     const waves = makeFakeWaveArray();
-    const generator = makeGenerator(waves, () => time);
-
-    const micPosition = new Vector2(50, 0);
-    waves.add({
-      position: new Vector2(0, 0),
-      radius: 50, // sitting exactly on the microphone
-      birthTime: 0,
-      birthTravel: 0,
-      sourceVelocity: new Vector2(0, 0),
-      soundSpeedAtEmission: 343,
-      sourceFrequency: 10,
-      phaseAtEmission: 0,
-    });
-
-    time = 0.02; // beyond the 0.01 s cooldown from the initial 0
-    expect(generator.detectWaveAt(micPosition, time, dt)).toBe(true);
-    // Within the 0.01 s cooldown of the previous detection -> suppressed.
-    time = 0.025;
-    expect(generator.detectWaveAt(micPosition, time, dt)).toBe(false);
+    const generator = makeGenerator(waves, () => 0);
+    const advance = soundSpeed * dt;
+    // Two fronts just past the microphone, one that passed in an earlier step, one still short of it
+    for (const radius of [50, 50 + advance / 2, 50 + 2 * advance, 50 - 1]) {
+      waves.add({
+        position: new Vector2(0, 0),
+        radius: radius,
+        birthTime: 0,
+        birthTravel: 0,
+        sourceVelocity: new Vector2(0, 0),
+        soundSpeedAtEmission: 343,
+        sourceFrequency: 10,
+        phaseAtEmission: 0,
+      });
+    }
+    expect(generator.countWavesCrossing(new Vector2(50, 0), dt)).toBe(2);
   });
 });
 
