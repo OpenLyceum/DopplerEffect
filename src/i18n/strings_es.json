@@ -16,7 +16,7 @@
   "units": {
     "metersPerSecond": "{{value}} m/s",
     "hertz": "{{value}} Hz",
-    "meters": "{{value}}m"
+    "meters": "{{value}} m"
   },
   "graphs": {
     "emittedSound": "Sonido emitido",
@@ -25,7 +25,8 @@
   },
   "shift": {
     "blueshift": "Desplazado al azul (tono más agudo)",
-    "redshift": "Desplazado al rojo (tono más grave)"
+    "redshift": "Desplazado al rojo (tono más grave)",
+    "noSound": "Aún no ha llegado sonido al observador"
   },
   "help": {
     "sections": {
@@ -38,12 +39,13 @@
     "objectSelection": {
       "selectSource": "Seleccionar fuente",
       "selectObserver": "Seleccionar observador",
-      "moveObject": "Teclas de flecha, o W, A, D: Mover el objeto seleccionado"
+      "moveObject": "Teclas de flecha, o W, A, D: Mover el objeto seleccionado",
+      "stopObject": "Detener el objeto seleccionado"
     },
     "controls": {
       "pauseResume": "Pausar/Reanudar",
       "reset": "Reiniciar",
-      "toggleHelp": "Mostrar/ocultar ayuda"
+      "showHelp": "Mostrar la ayuda del teclado"
     },
     "adjust": {
       "frequency": "Ajustar la frecuencia emitida",
@@ -77,38 +79,42 @@
         "controlArea": "Los controles ajustan la frecuencia emitida y la velocidad del sonido, eligen escenarios predefinidos, activan las flechas de velocidad, la línea de visión, las estelas de movimiento, la cuadrícula y el micrófono, y reproducen o pausan la simulación. Un botón Restablecer todo devuelve la simulación a su estado inicial.",
         "interactionHint": "Arrastra la fuente o el observador, o carga un escenario, luego observa cómo su movimiento cambia la frecuencia observada."
       },
-      "currentDetails": "Frecuencia emitida {{emitted}} hercios, frecuencia observada {{observed}} hercios. La simulación está {{state}}. La fuente se mueve a {{sourceSpeed}} metros por segundo y el observador a {{observerSpeed}} metros por segundo, a {{distance}} metros de distancia.",
+      "currentDetails": "Frecuencia emitida {{emitted}} hercios. {{observedStatus}} La simulación está {{state}}. La fuente se mueve a {{sourceSpeed}} metros por segundo y el observador a {{observerSpeed}} metros por segundo, a {{distance}} metros de distancia.",
+      "observedStatus": {
+        "noSound": "Aún no ha llegado sonido al observador.",
+        "noShift": "Frecuencia observada {{observed}} hercios, sin desplazamiento Doppler.",
+        "higher": "Frecuencia observada {{observed}} hercios, desplazada al azul, tono más agudo.",
+        "lower": "Frecuencia observada {{observed}} hercios, desplazada al rojo, tono más grave."
+      },
       "playingLabel": "en marcha",
       "pausedLabel": "en pausa",
       "controls": {
         "soundSource": "Fuente de sonido",
         "observer": "Observador",
+        "objectHelp": "Las teclas de flecha ponen el objeto en movimiento a velocidad constante, y sigue moviéndose al soltar la tecla. Presiona X para detenerlo.",
         "scenarioSelector": "Selector de escenario",
         "microphone": "Micrófono — arrastra para reposicionar",
-        "grid": "Líneas de cuadrícula que muestran la escala de distancia",
-        "frequencyGraphs": "Gráficas de frecuencia",
-        "statusInformation": "Información de estado",
-        "controlPanel": "Panel de control",
+        "microphoneHelp": "Las teclas de flecha mueven el micrófono. Emite un clic cada vez que pasa un frente de onda.",
         "resetSimulation": "Restablecer la simulación",
-        "scaleMark": "Marca de escala que muestra 1000 metros",
         "simulationSpeed": "Control de velocidad de simulación",
-        "keyboardShortcuts": "Ayuda de atajos de teclado",
         "playPauseStart": "Reproducir",
         "playPauseEnd": "Pausa",
         "stepForward": "Avanzar un paso",
         "stepBackward": "Retroceder un paso",
-        "soundSpeed": "Velocidad del sonido",
         "soundSpeedHelp": "Ajusta la velocidad a la que viajan las ondas de sonido.",
         "emittedFrequency": "Frecuencia emitida",
         "emittedFrequencyHelp": "Ajusta la frecuencia de la fuente de sonido.",
         "restartScenario": "Reiniciar escenario"
       },
       "responses": {
-        "scenarioChanged": "Escenario cambiado a {{scenario}}. Frecuencia observada {{observed}} hercios.",
+        "scenarioChanged": "Escenario cambiado a {{scenario}}.",
+        "soundArrived": "El sonido ha llegado al observador. {{observedStatus}}",
         "simulationPlaying": "Simulación en marcha.",
         "simulationPaused": "Simulación en pausa.",
         "sourceSelected": "Fuente de sonido seleccionada.",
         "observerSelected": "Observador seleccionado.",
+        "sourceStopped": "Fuente de sonido detenida.",
+        "observerStopped": "Observador detenido.",
         "microphoneEnabled": "Micrófono activado.",
         "microphoneDisabled": "Micrófono desactivado."
       },
@@ -116,12 +122,13 @@
         "objectSelection": {
           "selectSource": "Presiona la tecla S para seleccionar la fuente de sonido y muévela con las teclas de flecha.",
           "selectObserver": "Presiona la tecla O para seleccionar el observador y muévelo con las teclas de flecha.",
-          "moveObject": "Usa las teclas de flecha para mover el objeto seleccionado en cualquier dirección. W, A y D también lo mueven arriba, a la izquierda y a la derecha; S selecciona la fuente, así que usa la flecha abajo para bajar."
+          "moveObject": "Usa las teclas de flecha para mover el objeto seleccionado en cualquier dirección. W, A y D también lo mueven arriba, a la izquierda y a la derecha; S selecciona la fuente, así que usa la flecha abajo para bajar.",
+          "stopObject": "Presiona la tecla X para detener el objeto seleccionado."
         },
         "controls": {
           "pauseResume": "Presiona Espacio para pausar o reanudar la simulación.",
           "reset": "Presiona la tecla R para reiniciar toda la simulación a su estado inicial.",
-          "toggleHelp": "Presiona la tecla H para mostrar u ocultar este cuadro de ayuda."
+          "showHelp": "Presiona la tecla H para abrir el cuadro de atajos de teclado. Presiona Escape para cerrarlo."
         },
         "adjust": {
           "frequency": "Presiona + o - para aumentar o disminuir la frecuencia del sonido emitido.",

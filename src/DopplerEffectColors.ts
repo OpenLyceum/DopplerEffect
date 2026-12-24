@@ -10,7 +10,6 @@ import DopplerEffectNamespace from "./DopplerEffectNamespace.js";
 
 const BLACK = new Color(0, 0, 0);
 const WHITE = new Color(255, 255, 255);
-const YELLOW = new Color(255, 255, 0);
 
 const DopplerEffectColors = {
   // Background / text
@@ -23,17 +22,17 @@ const DopplerEffectColors = {
     projector: BLACK,
   }),
   highlightColorProperty: new ProfileColorProperty(DopplerEffectNamespace, "highlightColor", {
-    default: new Color(100, 100, 100),
-    projector: new Color(150, 150, 150),
+    default: new Color(200, 215, 235),
+    projector: new Color(200, 215, 235),
   }),
 
   // Source and observer
   sourceColorProperty: new ProfileColorProperty(DopplerEffectNamespace, "sourceColor", {
     default: new Color(100, 255, 100),
-    projector: new Color(0, 200, 0),
+    projector: new Color(0, 120, 0),
   }),
   observerColorProperty: new ProfileColorProperty(DopplerEffectNamespace, "observerColor", {
-    default: new Color(180, 50, 255),
+    default: new Color(195, 90, 255),
     projector: new Color(120, 0, 180),
   }),
 
@@ -48,7 +47,7 @@ const DopplerEffectColors = {
   }),
   selectionColorProperty: new ProfileColorProperty(DopplerEffectNamespace, "selectionColor", {
     default: new Color(255, 153, 0),
-    projector: new Color(255, 255, 0),
+    projector: new Color(180, 80, 0),
   }),
 
   // Graph
@@ -89,7 +88,7 @@ const DopplerEffectColors = {
   microphoneDetectionRingColorProperty: new ProfileColorProperty(
     DopplerEffectNamespace,
     "microphoneDetectionRingColor",
-    { default: new Color(255, 200, 0), projector: YELLOW },
+    { default: new Color(255, 200, 0), projector: new Color(180, 80, 0) },
   ),
 
   // Control panel
@@ -109,10 +108,10 @@ const DopplerEffectColors = {
   // Velocity arrows
   sourceVelocityArrowColorProperty: new ProfileColorProperty(DopplerEffectNamespace, "sourceVelocityArrowColor", {
     default: new Color(100, 255, 100),
-    projector: new Color(0, 200, 0),
+    projector: new Color(0, 120, 0),
   }),
   observerVelocityArrowColorProperty: new ProfileColorProperty(DopplerEffectNamespace, "observerVelocityArrowColor", {
-    default: new Color(180, 50, 255),
+    default: new Color(195, 90, 255),
     projector: new Color(120, 0, 180),
   }),
 

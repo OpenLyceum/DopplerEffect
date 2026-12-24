@@ -18,6 +18,7 @@ import {
   type VerticalCheckboxGroupItem,
 } from "scenerystack";
 import DopplerEffectColors from "../../../DopplerEffectColors.js";
+import { FREQUENCY_READOUT, FREQUENCY_STEP } from "../../../DopplerEffectConstants.js";
 import { StringManager } from "../../../i18n/StringManager.js";
 
 // Configuration options for the control panel
@@ -115,7 +116,7 @@ export class ControlPanelNode extends Node {
         maxWidth: 140,
         fill: DopplerEffectColors.controlPanelTextColorProperty,
       },
-      accessibleName: a11y.controls.soundSpeedStringProperty,
+      accessibleName: strings.soundSpeedStringProperty,
       accessibleHelpText: a11y.controls.soundSpeedHelpStringProperty,
     });
     soundSpeedControl.top = checkboxGroup.bottom + 10;
@@ -126,9 +127,16 @@ export class ControlPanelNode extends Node {
       emittedFrequencyProperty,
       frequencyRange,
       {
+        delta: FREQUENCY_STEP.FINE,
         layoutFunction: NumberControl.createLayoutFunction2({ ySpacing: 12 }),
         numberDisplayOptions: {
           valuePattern: this.stringManager.getUnitStrings().hertzStringProperty,
+          decimalPlaces: FREQUENCY_READOUT.DECIMAL_PLACES,
+        },
+        sliderOptions: {
+          keyboardStep: FREQUENCY_STEP.NORMAL,
+          shiftKeyboardStep: FREQUENCY_STEP.FINE,
+          pageKeyboardStep: FREQUENCY_STEP.PAGE,
         },
         titleNodeOptions: {
           font: new PhetFont(12),
@@ -152,7 +160,6 @@ export class ControlPanelNode extends Node {
       top: options.graphBottom + 10,
       fill: DopplerEffectColors.controlPanelBackgroundColorProperty,
       stroke: DopplerEffectColors.controlPanelBorderColorProperty,
-      accessibleName: a11y.controls.controlPanelStringProperty,
     });
 
     // Add the panel to this node

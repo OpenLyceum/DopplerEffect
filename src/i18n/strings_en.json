@@ -16,7 +16,7 @@
   "units": {
     "metersPerSecond": "{{value}} m/s",
     "hertz": "{{value}} Hz",
-    "meters": "{{value}}m"
+    "meters": "{{value}} m"
   },
   "graphs": {
     "emittedSound": "Emitted Sound",
@@ -25,7 +25,8 @@
   },
   "shift": {
     "blueshift": "Blueshifted (higher pitch)",
-    "redshift": "Redshifted (lower pitch)"
+    "redshift": "Redshifted (lower pitch)",
+    "noSound": "No sound has reached the observer yet"
   },
   "help": {
     "sections": {
@@ -38,12 +39,13 @@
     "objectSelection": {
       "selectSource": "Select source",
       "selectObserver": "Select observer",
-      "moveObject": "Arrow keys, or W, A, D: Move selected object"
+      "moveObject": "Arrow keys, or W, A, D: Move selected object",
+      "stopObject": "Stop selected object"
     },
     "controls": {
       "pauseResume": "Pause/Resume",
       "reset": "Reset",
-      "toggleHelp": "Toggle help"
+      "showHelp": "Show keyboard help"
     },
     "adjust": {
       "frequency": "Adjust emitted frequency",
@@ -77,38 +79,42 @@
         "controlArea": "The controls set the emitted frequency and sound speed, choose preset scenarios, toggle the velocity arrows, line of sight, motion trails, grid, and microphone, and play or pause the simulation. A Reset All button returns the simulation to its starting state.",
         "interactionHint": "Drag the source or observer, or load a scenario, then watch how their motion changes the observed frequency."
       },
-      "currentDetails": "Emitted frequency {{emitted}} hertz, observed frequency {{observed}} hertz. The simulation is {{state}}. The source moves at {{sourceSpeed}} meters per second and the observer at {{observerSpeed}} meters per second, {{distance}} meters apart.",
+      "currentDetails": "Emitted frequency {{emitted}} hertz. {{observedStatus}} The simulation is {{state}}. The source moves at {{sourceSpeed}} meters per second and the observer at {{observerSpeed}} meters per second, {{distance}} meters apart.",
+      "observedStatus": {
+        "noSound": "No sound has reached the observer yet.",
+        "noShift": "Observed frequency {{observed}} hertz, with no Doppler shift.",
+        "higher": "Observed frequency {{observed}} hertz, blueshifted to a higher pitch.",
+        "lower": "Observed frequency {{observed}} hertz, redshifted to a lower pitch."
+      },
       "playingLabel": "playing",
       "pausedLabel": "paused",
       "controls": {
         "soundSource": "Sound source",
         "observer": "Observer",
+        "objectHelp": "Arrow keys set the object moving at a steady speed, and it keeps moving after the key is released. Press X to stop it.",
         "scenarioSelector": "Scenario selector",
         "microphone": "Microphone — drag to reposition",
-        "grid": "Grid lines showing distance scale",
-        "frequencyGraphs": "Frequency graphs",
-        "statusInformation": "Status information",
-        "controlPanel": "Control panel",
+        "microphoneHelp": "Arrow keys move the microphone. It clicks each time a wave front passes it.",
         "resetSimulation": "Reset simulation",
-        "scaleMark": "Scale marker showing 1000 meters",
         "simulationSpeed": "Simulation speed control",
-        "keyboardShortcuts": "Keyboard shortcuts help",
         "playPauseStart": "Play",
         "playPauseEnd": "Pause",
         "stepForward": "Step forward",
         "stepBackward": "Step backward",
-        "soundSpeed": "Sound speed",
         "soundSpeedHelp": "Adjust how fast sound waves travel.",
         "emittedFrequency": "Emitted frequency",
         "emittedFrequencyHelp": "Adjust the frequency of the sound source.",
         "restartScenario": "Restart scenario"
       },
       "responses": {
-        "scenarioChanged": "Scenario changed to {{scenario}}. Observed frequency {{observed}} hertz.",
+        "scenarioChanged": "Scenario changed to {{scenario}}.",
+        "soundArrived": "Sound has reached the observer. {{observedStatus}}",
         "simulationPlaying": "Simulation playing.",
         "simulationPaused": "Simulation paused.",
         "sourceSelected": "Sound source selected.",
         "observerSelected": "Observer selected.",
+        "sourceStopped": "Sound source stopped.",
+        "observerStopped": "Observer stopped.",
         "microphoneEnabled": "Microphone enabled.",
         "microphoneDisabled": "Microphone disabled."
       },
@@ -116,12 +122,13 @@
         "objectSelection": {
           "selectSource": "Press the S key to select the sound source, then move it with the arrow keys.",
           "selectObserver": "Press the O key to select the observer, then move it with the arrow keys.",
-          "moveObject": "Use the arrow keys to move the selected object in any direction. W, A and D also move it up, left and right; S selects the source, so use the Down arrow to move down."
+          "moveObject": "Use the arrow keys to move the selected object in any direction. W, A and D also move it up, left and right; S selects the source, so use the Down arrow to move down.",
+          "stopObject": "Press the X key to stop the selected object."
         },
         "controls": {
           "pauseResume": "Press Space to pause or resume the simulation.",
           "reset": "Press the R key to reset the entire simulation to its initial state.",
-          "toggleHelp": "Press the H key to show or hide this help dialog."
+          "showHelp": "Press the H key to open the keyboard shortcuts dialog. Press Escape to close it."
         },
         "adjust": {
           "frequency": "Press + or - to increase or decrease the emitted sound frequency.",

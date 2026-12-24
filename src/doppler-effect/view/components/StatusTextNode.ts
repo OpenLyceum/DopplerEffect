@@ -14,11 +14,13 @@ import {
   PhetFont,
   type ProfileColorProperty,
   type Range,
-  type ReadOnlyProperty,
   Text,
+  type TReadOnlyProperty,
 } from "scenerystack";
 import { NumberDisplay } from "scenerystack/scenery-phet";
+import { FREQUENCY_READOUT } from "../../../DopplerEffectConstants.js";
 import { StringManager } from "../../../i18n/StringManager.js";
+import type { DopplerShift } from "../../model/DopplerEffectModel.js";
 
 // Configuration options for the status text display
 type StatusTextOptions = {
@@ -31,6 +33,7 @@ type StatusTextOptions = {
   graphMargin: number;
   graphSpacing: number;
   observedFrequencyRange: Range; // every value the readout can show, in Hertz (Hz)
+  accessibleParagraph: TReadOnlyProperty<string>; // the same status as a sentence, always in the PDOM
 };
 
 // Gap between the observed-frequency readout and the shift label (view px)
@@ -59,17 +62,17 @@ export class StatusTextNode extends Node {
    * Constructor for the StatusTextNode
    *
    * @param observedFrequencyProperty - Property for the observed frequency value
-   * @param emittedFrequencyProperty - Property for the emitted frequency value
+   * @param dopplerShiftProperty - Shift of the sound now arriving, or null before any has arrived
    * @param visibleValuesProperty - Property that controls visibility of values
    * @param options - Configuration options
    */
   constructor(
-    observedFrequencyProperty: ReadOnlyProperty<number>,
-    emittedFrequencyProperty: ReadOnlyProperty<number>,
-    visibleValuesProperty: ReadOnlyProperty<boolean>,
+    observedFrequencyProperty: TReadOnlyProperty<number>,
+    dopplerShiftProperty: TReadOnlyProperty<DopplerShift | null>,
+    visibleValuesProperty: TReadOnlyProperty<boolean>,
     options: StatusTextOptions,
   ) {
-    super();
+    super({ accessibleParagraph: options.accessibleParagraph });
 
     // Store color references for later use
     this.textColorProperty = options.textColorProperty;
@@ -79,9 +82,15 @@ export class StatusTextNode extends Node {
     // Get strings from string manager
     const statusStringProperties = this.stringManager.getShiftStrings();
 
+    // Nothing is observed until the first front arrives; the readout shows a dash for null
+    const displayedFrequencyProperty = new DerivedProperty(
+      [observedFrequencyProperty, dopplerShiftProperty],
+      (observed, shift) => (shift === null ? null : observed),
+    );
+
     // Create NumberDisplay for observed frequency
-    this.observedFrequencyDisplay = new NumberDisplay(observedFrequencyProperty, options.observedFrequencyRange, {
-      decimalPlaces: 1,
+    this.observedFrequencyDisplay = new NumberDisplay(displayedFrequencyProperty, options.observedFrequencyRange, {
+      decimalPlaces: FREQUENCY_READOUT.DECIMAL_PLACES,
       textOptions: {
         font: new PhetFont(14),
         fill: options.textColorProperty,
@@ -98,41 +107,21 @@ export class StatusTextNode extends Node {
     // (the strings are dependencies so a locale switch updates the text immediately)
     const shiftStatusStringProperty = new DerivedProperty(
       [
-        observedFrequencyProperty,
-        emittedFrequencyProperty,
+        dopplerShiftProperty,
         statusStringProperties.blueshiftStringProperty,
         statusStringProperties.redshiftStringProperty,
+        statusStringProperties.noSoundStringProperty,
       ],
-      (observed, emitted, blueshift, redshift) => {
-        if (observed > emitted) {
-          return blueshift;
-        } else if (observed < emitted) {
-          return redshift;
-        } else {
-          return "";
-        }
-      },
+      (shift, blueshift, redshift, noSound) =>
+        shift === null ? noSound : { higher: blueshift, lower: redshift, none: "" }[shift],
     );
 
     // Derived property for shift status text color (color props are dependencies so
     // Projector Mode switches update the fill without a frequency change).
     const shiftStatusFillProperty = new DerivedProperty(
-      [
-        observedFrequencyProperty,
-        emittedFrequencyProperty,
-        this.blueshiftColorProperty,
-        this.redshiftColorProperty,
-        this.textColorProperty,
-      ],
-      (observed, emitted, blueshift, redshift, textColor) => {
-        if (observed > emitted) {
-          return blueshift;
-        } else if (observed < emitted) {
-          return redshift;
-        } else {
-          return textColor;
-        }
-      },
+      [dopplerShiftProperty, this.blueshiftColorProperty, this.redshiftColorProperty, this.textColorProperty],
+      (shift, blueshift, redshift, textColor) =>
+        ({ higher: blueshift, lower: redshift, none: textColor })[shift ?? "none"],
     );
 
     this.shiftStatusText = new Text(shiftStatusStringProperty, {

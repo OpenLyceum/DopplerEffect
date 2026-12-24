@@ -1,24 +1,25 @@
 import {
-  type Bounds2,
+  Bounds2,
   Circle,
   ComboBox,
   DerivedProperty,
   ModelViewTransform2,
+  Multilink,
   Node,
   PhetFont,
   type ProfileColorProperty,
   Property,
   ResetAllButton,
   RestartButton,
-  roundSymmetric,
   Text,
   TimeControlNode,
   type TReadOnlyProperty,
   Vector2,
 } from "scenerystack";
-import { type EmptySelfOptions, optionize } from "scenerystack/phet-core";
+import { type EmptySelfOptions, getGlobal, optionize } from "scenerystack/phet-core";
 import { StringUtils } from "scenerystack/phetcommon";
-import { ScreenView, type ScreenViewOptions } from "scenerystack/sim";
+import { KeyboardHelpDialog, ScreenView, type ScreenViewOptions, type Sim } from "scenerystack/sim";
+import { Tandem } from "scenerystack/tandem";
 import { Utterance } from "scenerystack/utterance-queue";
 import {
   FLAT_RESET_ALL_BUTTON_OPTIONS,
@@ -27,17 +28,17 @@ import {
 import DopplerEffectColors from "../../DopplerEffectColors.js";
 import { SCALE } from "../../DopplerEffectConstants.js";
 import { StringManager } from "../../i18n/StringManager.js";
-import { type DopplerEffectModel, Scenario } from "../model/DopplerEffectModel.js";
+import { type DopplerEffectModel, type DopplerShift, Scenario } from "../model/DopplerEffectModel.js";
 import { ConnectingLineNode } from "./components/ConnectingLineNode.js";
 // Import components directly
 import { ControlPanelNode } from "./components/ControlPanelNode.js";
 import { GraphDisplayNode } from "./components/GraphDisplayNode.js";
 import { GridNode } from "./components/GridNode.js";
-import { KeyboardShortcutsNode } from "./components/KeyboardShortcutsNode.js";
 import { MicrophoneNode } from "./components/MicrophoneNode.js";
 import { MoveableObjectView } from "./components/MoveableObjectView.js";
 import { ScaleMarkNode } from "./components/ScaleMarkNode.js";
 import { StatusTextNode } from "./components/StatusTextNode.js";
+import { createObservedStatusStringProperty } from "./createObservedStatusStringProperty.js";
 import { DopplerEffectScreenSummaryContent } from "./DopplerEffectScreenSummaryContent.js";
 // Import managers directly
 import { DragHandlerManager } from "./managers/DragHandlerManager.js";
@@ -63,7 +64,7 @@ const UI = {
   RESTART_BUTTON_GAP: 8, // Gap between the scenario combo box and its restart button, px
 } as const;
 
-// Inset of the movement bounds from the visible area, in meters (m)
+// Inset of the movement bounds from the visible area and the controls beside it, in meters (m)
 const MOVEMENT_BOUNDS_INSET = 200;
 
 /**
@@ -109,7 +110,6 @@ export class DopplerEffectScreenView extends ScreenView {
   private readonly statusDisplayNode: StatusTextNode;
   private readonly controlPanel: ControlPanelNode;
   private readonly gridNode: GridNode;
-  private readonly keyboardShortcutsNode: KeyboardShortcutsNode;
 
   // Managers
   private readonly waveManager: WaveManager;
@@ -123,12 +123,17 @@ export class DopplerEffectScreenView extends ScreenView {
   private readonly visibleLineOfSightProperty: Property<boolean>;
   private readonly visibleTrailsProperty: Property<boolean>;
   private readonly visibleGridProperty: Property<boolean>;
-  private readonly keyboardHelpVisibleProperty: Property<boolean>;
 
   // Selection tracking
   private readonly selectedObjectProperty: Property<"source" | "observer"> = new Property<"source" | "observer">(
     "source",
   );
+
+  // The standard Keyboard Shortcuts dialog, created the first time H opens it
+  private keyboardHelpDialog: KeyboardHelpDialog | null = null;
+
+  // Speaks that an object was stopped
+  private readonly stopUtterance = new Utterance();
 
   // Speaks the scenario context response (set in the constructor with the other a11y responses)
   private readonly announceScenario: (scenario: Scenario) => void;
@@ -140,15 +145,13 @@ export class DopplerEffectScreenView extends ScreenView {
    * Constructor for the Doppler Effect DopplerEffectScreenView
    */
   public constructor(model: DopplerEffectModel, providedOptions?: DopplerEffectScreenViewOptions) {
+    const observedStatusStringProperty = createObservedStatusStringProperty(model);
+
     // Call super first before accessing any instance properties
     const options = optionize<DopplerEffectScreenViewOptions, EmptySelfOptions, ScreenViewOptions>()(
       {
-        tagName: "div",
-        labelTagName: "h1",
-        labelContent: StringManager.getInstance().getTitleStringProperty(),
-        // Localized, structured screen summary (replaces the previous hard-coded
-        // English descriptionContent). Current details are derived live from the model.
-        screenSummaryContent: new DopplerEffectScreenSummaryContent(model),
+        // Localized, structured screen summary. Current details are derived live from the model.
+        screenSummaryContent: new DopplerEffectScreenSummaryContent(model, observedStatusStringProperty),
       },
       providedOptions,
     );
@@ -172,7 +175,6 @@ export class DopplerEffectScreenView extends ScreenView {
     this.visibleLineOfSightProperty = new Property<boolean>(false);
     this.visibleTrailsProperty = new Property<boolean>(false);
     this.visibleGridProperty = new Property<boolean>(false);
-    this.keyboardHelpVisibleProperty = new Property<boolean>(false);
 
     // Matches visibleBounds horizontally, layoutBounds vertically
     this.interfaceBoundsProperty = new DerivedProperty([this.visibleBoundsProperty], (visibleBounds) =>
@@ -194,17 +196,10 @@ export class DopplerEffectScreenView extends ScreenView {
       return this.modelViewTransform.viewToModelBounds(visibleBounds);
     });
 
-    // Moving objects stop at the edge of the visible area (inset so they stay grabbable)
-    modelBoundsProperty.link((modelBounds) => {
-      const inset = modelBounds.eroded(MOVEMENT_BOUNDS_INSET);
-      this.model.movementBoundsProperty.value = inset.width > 0 && inset.height > 0 ? inset : modelBounds;
-    });
-
     this.gridNode = new GridNode(this.modelViewTransform, this.visibleGridProperty, modelBoundsProperty, {
       majorGridSize: 1000, // 1000 meters between major grid lines
       minorLinesPerMajorLine: 4, // 4 minor lines between each major line
     });
-    this.gridNode.setAccessibleName(a11yControls.gridStringProperty);
 
     // Add grid to the scene - behind the waves
     this.insertChild(0, this.gridNode);
@@ -215,6 +210,7 @@ export class DopplerEffectScreenView extends ScreenView {
       visibleTrailsProperty: this.visibleTrailsProperty,
       visibleValuesProperty: this.visibleValuesProperty,
       textColorProperty: DopplerEffectColors.textColorProperty,
+      accessibleHelpText: a11yControls.objectHelpStringProperty,
       velocityScale: SCALE.VELOCITY_VECTOR,
       trailWidth: UI.TRAIL_WIDTH,
     };
@@ -226,7 +222,7 @@ export class DopplerEffectScreenView extends ScreenView {
       fillColorProperty: DopplerEffectColors.sourceColorProperty,
       velocityArrowColorProperty: DopplerEffectColors.sourceVelocityArrowColorProperty,
       trailColorProperty: DopplerEffectColors.sourceColorProperty,
-      accessibleName: StringManager.getInstance().getA11yStrings().sim.controls.soundSourceStringProperty,
+      accessibleName: a11yControls.soundSourceStringProperty,
     });
 
     this.observerView = new MoveableObjectView(this.modelViewTransform, {
@@ -235,7 +231,7 @@ export class DopplerEffectScreenView extends ScreenView {
       fillColorProperty: DopplerEffectColors.observerColorProperty,
       velocityArrowColorProperty: DopplerEffectColors.observerVelocityArrowColorProperty,
       trailColorProperty: DopplerEffectColors.observerColorProperty,
-      accessibleName: StringManager.getInstance().getA11yStrings().sim.controls.observerStringProperty,
+      accessibleName: a11yControls.observerStringProperty,
     });
 
     // Create connecting line using the new ConnectingLineNode class
@@ -266,12 +262,10 @@ export class DopplerEffectScreenView extends ScreenView {
     this.microphoneNode = new MicrophoneNode(
       this.modelViewTransform,
       this.model.microphonePositionProperty,
-      this.model.waveDetectedProperty,
-      // Constrain the microphone to the visible model area; follows window resizing
-      // rather than being frozen to the initial layout bounds.
-      modelBoundsProperty,
+      this.model.wavesDetectedEmitter,
+      // The microphone stays in the same region as the source and observer, clear of the controls
+      this.model.movementBoundsProperty,
     );
-    this.microphoneNode.setAccessibleName(a11yControls.microphoneStringProperty);
     this.objectLayer.addChild(this.microphoneNode);
 
     // Initialize managers
@@ -295,13 +289,12 @@ export class DopplerEffectScreenView extends ScreenView {
       graphMargin: UI.GRAPH_MARGIN,
       graphSpacing: UI.GRAPH_SPACING,
     });
-    this.graphDisplayNode.setAccessibleName(a11yControls.frequencyGraphsStringProperty);
     this.graphLayer.addChild(this.graphDisplayNode);
 
     // Create status text display
     this.statusDisplayNode = new StatusTextNode(
       this.model.observedFrequencyProperty,
-      this.model.emittedFrequencyProperty,
+      this.model.dopplerShiftProperty,
       this.visibleValuesProperty,
       {
         layoutBounds: this.layoutBounds,
@@ -313,10 +306,9 @@ export class DopplerEffectScreenView extends ScreenView {
         graphMargin: UI.GRAPH_MARGIN,
         graphSpacing: UI.GRAPH_SPACING,
         observedFrequencyRange: this.model.observedFrequencyRange,
+        accessibleParagraph: observedStatusStringProperty,
       },
     );
-    this.statusDisplayNode.setAccessibleName(a11yControls.statusInformationStringProperty);
-    this.statusDisplayNode.setAriaRole("status");
     this.controlLayer.addChild(this.statusDisplayNode);
 
     // Create control panel
@@ -336,25 +328,23 @@ export class DopplerEffectScreenView extends ScreenView {
         graphBottom: this.graphDisplayNode.observedGraphBottom,
       },
     );
-    this.controlPanel.setAccessibleName(a11yControls.controlPanelStringProperty);
     this.controlLayer.addChild(this.controlPanel);
 
     // Create scenario items for the combo box
-    const scenarioItems = this.createScenarioItems(DopplerEffectColors.textColorProperty);
+    const scenarioItems = this.createScenarioItems(DopplerEffectColors.controlSurfaceTextColorProperty);
 
     const listParentNode = new Node();
 
-    // Create combo box using SceneryStack API
+    // A light control surface in both color profiles: the button's arrow is always black, and
+    // ComboBox has no option to recolor it.
     const scenarioComboBoxNode = new ComboBox(model.scenarioProperty, scenarioItems, listParentNode, {
-      buttonFill: DopplerEffectColors.backgroundColorProperty,
-      listFill: DopplerEffectColors.backgroundColorProperty,
-      buttonStroke: DopplerEffectColors.textColorProperty,
-      listStroke: DopplerEffectColors.textColorProperty,
+      buttonFill: DopplerEffectColors.controlSurfaceColorProperty,
+      listFill: DopplerEffectColors.controlSurfaceColorProperty,
+      buttonStroke: DopplerEffectColors.controlSurfaceTextColorProperty,
+      listStroke: DopplerEffectColors.controlSurfaceTextColorProperty,
       highlightFill: DopplerEffectColors.highlightColorProperty,
     });
-    scenarioComboBoxNode.setAccessibleName(
-      StringManager.getInstance().getA11yStrings().sim.controls.scenarioSelectorStringProperty,
-    );
+    scenarioComboBoxNode.setAccessibleName(a11yControls.scenarioSelectorStringProperty);
 
     // Choosing the scenario already shown in the combo box does nothing (the Property does not
     // change), so this button starts the current scenario over.
@@ -382,7 +372,6 @@ export class DopplerEffectScreenView extends ScreenView {
     const scaleMarkNode = new ScaleMarkNode(this.modelViewTransform, this.visibleValuesProperty, {
       scaleModelLength: UI.SCALE_MARK_LENGTH_M,
     });
-    scaleMarkNode.setAccessibleName(a11yControls.scaleMarkStringProperty);
 
     // Position the scale mark
     scaleMarkNode.top = this.modelViewTransform.modelToViewY(UI.SCALE_MARK_TOP_M);
@@ -416,14 +405,6 @@ export class DopplerEffectScreenView extends ScreenView {
     timeControlNode.setAccessibleName(a11yControls.simulationSpeedStringProperty);
     this.controlLayer.addChild(timeControlNode);
 
-    // Create keyboard shortcuts node
-    this.keyboardShortcutsNode = new KeyboardShortcutsNode({
-      visibleProperty: this.keyboardHelpVisibleProperty,
-      layoutBounds: this.layoutBounds,
-    });
-    this.keyboardShortcutsNode.setAccessibleName(a11yControls.keyboardShortcutsStringProperty);
-    this.controlLayer.addChild(this.keyboardShortcutsNode);
-
     // Setup keyboard handlers
     this.keyboardManager.attachKeyboardHandlers(
       this,
@@ -434,9 +415,8 @@ export class DopplerEffectScreenView extends ScreenView {
         onToggleTrails: () => {
           this.visibleTrailsProperty.value = !this.visibleTrailsProperty.value;
         },
-        onToggleHelp: () => {
-          this.keyboardHelpVisibleProperty.value = !this.keyboardHelpVisibleProperty.value;
-        },
+        onStop: () => this.stopObject(this.selectedObjectProperty.value),
+        onShowHelp: () => this.showKeyboardHelp(),
         onReset: () => this.resetAll(),
         onRestartScenario: () => this.restartScenario(),
       },
@@ -464,6 +444,7 @@ export class DopplerEffectScreenView extends ScreenView {
         this.selectedObjectProperty.value = "source";
         this.updateSelectionHighlight();
       },
+      () => this.stopObject("source"),
     );
 
     this.observerDragManager.attachDragHandler(
@@ -475,6 +456,7 @@ export class DopplerEffectScreenView extends ScreenView {
         this.selectedObjectProperty.value = "observer";
         this.updateSelectionHighlight();
       },
+      () => this.stopObject("observer"),
     );
 
     // Setup model listeners
@@ -489,8 +471,9 @@ export class DopplerEffectScreenView extends ScreenView {
       this.microphoneNode.visible = this.model.microphoneEnabledProperty.value;
     });
 
-    // Update the interface bounds
-    this.interfaceBoundsProperty.link((interfaceBounds) => {
+    // Lay out the controls again when the window changes, and when a runtime language switch
+    // changes the width of the scenario combo box or the control panel.
+    const layoutControls = (interfaceBounds: Bounds2) => {
       resetAllButtonNode.right = interfaceBounds.right - UI.SCREEN_MARGIN;
       resetAllButtonNode.bottom = interfaceBounds.bottom - UI.SCREEN_MARGIN;
       this.graphLayer.right = interfaceBounds.right - UI.SCREEN_MARGIN;
@@ -508,29 +491,39 @@ export class DopplerEffectScreenView extends ScreenView {
         this.graphLayer.left - UI.SCREEN_MARGIN,
       );
       scaleMarkNode.right = resetAllButtonNode.left - UI.SCALE_MARK_GAP;
-    });
+
+      // Moving objects stop at the edge of the visible area, and short of the graphs and the
+      // control panel on the right and the combo box row at the top, which would hide them.
+      const inset = modelBoundsProperty.value.eroded(MOVEMENT_BOUNDS_INSET);
+      const rightLimit =
+        this.modelViewTransform.viewToModelX(Math.min(this.graphLayer.left, this.controlPanel.left)) -
+        MOVEMENT_BOUNDS_INSET;
+      const topLimit = this.modelViewTransform.viewToModelY(scenarioComboBoxNode.bottom) - MOVEMENT_BOUNDS_INSET;
+      this.model.movementBoundsProperty.value = new Bounds2(
+        inset.minX,
+        inset.minY,
+        Math.min(inset.maxX, rightLimit),
+        Math.min(inset.maxY, topLimit),
+      );
+    };
+    Multilink.multilink(
+      [this.interfaceBoundsProperty, scenarioComboBoxNode.localBoundsProperty, this.controlPanel.localBoundsProperty],
+      layoutControls,
+    );
 
     // ── Accessibility: keyboard / reading traversal order ───────────────────────
-    // Make Tab/reading order deterministic: the play-area objects (draggable
-    // source and observer) before the controls, with Reset All last in the
-    // control layer without changing visual z-order. ScreenView throws if you
-    // set pdomOrder on itself, so use a wrapper Node.
-    this.controlLayer.pdomOrder = [
-      this.statusDisplayNode,
+    // Make Tab/reading order deterministic without changing visual z-order: the draggable
+    // objects and the live description of what the observer hears under the "Play Area" heading,
+    // and the controls, with Reset All last, under "Control Area".
+    this.pdomPlayAreaNode.pdomOrder = [this.sourceView, this.observerView, this.microphoneNode, this.statusDisplayNode];
+    this.pdomControlAreaNode.pdomOrder = [
       this.controlPanel,
       scenarioComboBoxNode,
       restartScenarioButton,
       listParentNode,
-      scaleMarkNode,
       timeControlNode,
-      this.keyboardShortcutsNode,
       resetAllButtonNode,
     ];
-    this.addChild(
-      new Node({
-        pdomOrder: [this.objectLayer, this.controlLayer],
-      }),
-    );
 
     // ── Accessibility: context responses ──────────────────────────────────────
     const a11yResponses = StringManager.getInstance().getA11yStrings().sim.responses;
@@ -538,11 +531,28 @@ export class DopplerEffectScreenView extends ScreenView {
     const onScenarioChange = (scenario: Scenario) => {
       scenarioUtterance.alert = StringUtils.fillIn(a11yResponses.scenarioChangedStringProperty.value, {
         scenario: scenario.displayNameProperty.value,
-        observed: roundSymmetric(this.model.observedFrequencyProperty.value),
       });
       this.addAccessibleContextResponse(scenarioUtterance);
     };
     this.model.scenarioProperty.lazyLink(onScenarioChange);
+
+    // The observed frequency is announced when there is one: as the first front arrives.
+    const soundArrivedUtterance = new Utterance();
+    const onShiftChange = (shift: DopplerShift | null, previousShift: DopplerShift | null | undefined) => {
+      if (shift !== null && previousShift === null) {
+        soundArrivedUtterance.alert = StringUtils.fillIn(a11yResponses.soundArrivedStringProperty.value, {
+          observedStatus: observedStatusStringProperty.value,
+        });
+        this.addAccessibleContextResponse(soundArrivedUtterance);
+      }
+    };
+    this.model.dopplerShiftProperty.lazyLink(onShiftChange);
+
+    // A scenario puts the objects back at their starting points, so a drag must not carry on.
+    this.model.scenarioProperty.lazyLink(() => {
+      this.sourceDragManager.interrupt();
+      this.observerDragManager.interrupt();
+    });
     this.announceScenario = onScenarioChange;
 
     const playUtterance = new Utterance();
@@ -576,6 +586,7 @@ export class DopplerEffectScreenView extends ScreenView {
     this.addDisposable({
       dispose: () => {
         this.model.scenarioProperty.unlink(onScenarioChange);
+        this.model.dopplerShiftProperty.unlink(onShiftChange);
         this.model.playProperty.unlink(onPlayChange);
         this.selectedObjectProperty.unlink(onSelectionChange);
         this.model.microphoneEnabledProperty.unlink(onMicrophoneChange);
@@ -602,6 +613,38 @@ export class DopplerEffectScreenView extends ScreenView {
   }
 
   /**
+   * Stop one object where it is and announce it. Does nothing if it is already at rest.
+   */
+  private stopObject(selected: "source" | "observer"): void {
+    const isSource = selected === "source";
+    const movingProperty = isSource ? this.model.sourceMovingProperty : this.model.observerMovingProperty;
+    if (!movingProperty.value) {
+      return;
+    }
+    (isSource ? this.model.sourceVelocityProperty : this.model.observerVelocityProperty).value = new Vector2(0, 0);
+    movingProperty.value = false;
+
+    const responses = StringManager.getInstance().getA11yStrings().sim.responses;
+    this.stopUtterance.alert = (
+      isSource ? responses.sourceStoppedStringProperty : responses.observerStoppedStringProperty
+    ).value;
+    this.addAccessibleContextResponse(this.stopUtterance);
+  }
+
+  /**
+   * Open the same Keyboard Shortcuts dialog as the navigation bar's help button.
+   */
+  private showKeyboardHelp(): void {
+    if (this.keyboardHelpDialog === null) {
+      const sim: Sim = getGlobal("phet.joist.sim");
+      this.keyboardHelpDialog = new KeyboardHelpDialog(sim.screens, sim.selectedScreenProperty, {
+        tandem: Tandem.OPT_OUT,
+      });
+    }
+    this.keyboardHelpDialog.show();
+  }
+
+  /**
    * Reset the view to initial state
    */
   public reset(): void {
@@ -614,7 +657,6 @@ export class DopplerEffectScreenView extends ScreenView {
     this.visibleLineOfSightProperty.reset();
     this.visibleTrailsProperty.reset();
     this.visibleGridProperty.reset();
-    this.keyboardHelpVisibleProperty.reset();
 
     // Reset components
     this.waveManager.clearWaveNodes();
@@ -624,10 +666,6 @@ export class DopplerEffectScreenView extends ScreenView {
     // Update microphone visibility
     this.microphoneNode.visible = this.model.microphoneEnabledProperty.value;
 
-    // Update microphone position to match model's reset position
-    const micViewPos = this.modelViewTransform.modelToViewPosition(this.model.microphonePositionProperty.value);
-    this.microphoneNode.center = micViewPos;
-
     // Update view to match model
     this.updateView();
   }
@@ -636,6 +674,10 @@ export class DopplerEffectScreenView extends ScreenView {
    * Main step function called each frame
    */
   public override step(): void {
+    // A held pointer keeps steering its object even while the pointer is still
+    this.sourceDragManager.step();
+    this.observerDragManager.step();
+
     // Update view to match model
     this.updateView();
 

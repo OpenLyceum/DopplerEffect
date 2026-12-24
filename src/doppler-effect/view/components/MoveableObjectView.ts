@@ -14,6 +14,7 @@ import {
   type Vector2,
 } from "scenerystack";
 import { Shape } from "scenerystack/kite";
+import { AccessibleInteractiveOptions } from "scenerystack/scenery-phet";
 import type { PositionHistoryPoint } from "../../model/DopplerEffectModel.js";
 import { TrailPath } from "./TrailPath.js";
 import { VectorDisplay } from "./VectorDisplay.js";
@@ -36,7 +37,8 @@ type MoveableObjectViewOptions = {
   textColorProperty: ProfileColorProperty;
   velocityScale: number;
   trailWidth: number;
-  accessibleName: string | TReadOnlyProperty<string>;
+  accessibleName: TReadOnlyProperty<string>;
+  accessibleHelpText: TReadOnlyProperty<string>;
 };
 
 /**
@@ -61,11 +63,12 @@ export class MoveableObjectView extends Node {
 
     // Create the object node
     this.objectNode = new Circle(options.radius, {
+      ...AccessibleInteractiveOptions,
       fill: options.fillColorProperty,
       cursor: "pointer",
-      tagName: "button",
       focusHighlight: Shape.circle(0, 0, options.radius + MOUSE_AREA_DILATION),
       accessibleName: options.accessibleName,
+      accessibleHelpText: options.accessibleHelpText,
     });
     // The drawn circle is small; a larger target makes it easy to grab by touch.
     this.objectNode.touchArea = this.objectNode.localBounds.dilated(TOUCH_AREA_DILATION);

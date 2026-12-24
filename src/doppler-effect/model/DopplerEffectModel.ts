@@ -3,6 +3,7 @@ import {
   type Bounds2,
   createObservableArray,
   DerivedProperty,
+  Emitter,
   Enumeration,
   EnumerationProperty,
   EnumerationValue,
@@ -16,6 +17,7 @@ import {
   Vector2,
 } from "scenerystack";
 import {
+  FREQUENCY_READOUT,
   INITIAL_POSITIONS,
   MOVEMENT_BOUNDS,
   PHYSICS,
@@ -101,7 +103,11 @@ export class Scenario extends EnumerationValue {
   public static readonly enumeration = new Enumeration(Scenario);
 }
 
+/** How the sound heard compares with the same sound as it left the source. */
+export type DopplerShift = "higher" | "lower" | "none";
+
 type ScenarioConfig = {
+  readonly sourcePosition?: Vector2; // where the source starts, if not INITIAL_POSITIONS.SOURCE (m)
   readonly sourceVelocity: Vector2;
   readonly observerVelocity: Vector2;
   readonly sourceMoving: boolean;
@@ -166,6 +172,7 @@ const SCENARIO_CONFIGS = new Map<Scenario, ScenarioConfig>([
   [
     Scenario.PERPENDICULAR,
     {
+      sourcePosition: INITIAL_POSITIONS.PERPENDICULAR_SOURCE,
       sourceVelocity: new Vector2(0, PHYSICS.SCENARIO_SPEED),
       observerVelocity: new Vector2(0, 0),
       sourceMoving: true,
@@ -195,7 +202,8 @@ export class DopplerEffectModel {
   public readonly microphonePositionProperty: Property<Vector2>; // Vector2 position of microphone
   public readonly microphoneEnabledProperty: BooleanProperty; // Whether microphone is enabled
   public readonly singleKeyShortcutsEnabledProperty: TReadOnlyProperty<boolean>; // From Preferences (WCAG 2.1.4)
-  public readonly waveDetectedProperty: BooleanProperty; // Emits when a wave is detected
+  // Emits after each step in which fronts passed the enabled microphone, with how many did
+  public readonly wavesDetectedEmitter: Emitter<[number]>;
 
   // Region the source and observer may move within, in meters (m). The view keeps it
   // matched to the visible area so moving objects stop at the screen edge.
@@ -222,7 +230,14 @@ export class DopplerEffectModel {
 
   // Simulation state properties
   public readonly simulationTimeProperty: NumberProperty; // in seconds (s)
-  public readonly observedFrequencyProperty: NumberProperty; // in Hertz (Hz)
+  // In Hertz (Hz). Equal to the emitted frequency until the first front arrives; check
+  // dopplerShiftProperty (null until then) before presenting it as something the observer hears.
+  public readonly observedFrequencyProperty: NumberProperty;
+  // Frequency at which the sound now arriving left the source, in Hertz (Hz), or null before any
+  // front has arrived. It differs from emittedFrequencyProperty while older sound is in flight.
+  private readonly arrivingSourceFrequencyProperty: Property<number | null>;
+  // Shift of the sound now arriving, or null before any front has reached the observer
+  public readonly dopplerShiftProperty: TReadOnlyProperty<DopplerShift | null>;
   public readonly playProperty: BooleanProperty;
 
   // Time reversal properties
@@ -252,11 +267,11 @@ export class DopplerEffectModel {
 
   // Expose position history for view access
   public get sourceTrail(): PositionHistoryPoint[] {
-    return this.source.getTrailPoints();
+    return this.source.getTrailPoints(this.simulationTimeProperty.value);
   }
 
   public get observerTrail(): PositionHistoryPoint[] {
-    return this.observer.getTrailPoints();
+    return this.observer.getTrailPoints(this.simulationTimeProperty.value);
   }
 
   private readonly preferences: DopplerEffectPreferencesModel | undefined;
@@ -293,7 +308,7 @@ export class DopplerEffectModel {
     this.microphoneEnabledProperty = new BooleanProperty(
       preferences?.microphoneEnabledProperty.value ?? dopplerEffectQueryParameters.microphoneEnabled,
     );
-    this.waveDetectedProperty = new BooleanProperty(false);
+    this.wavesDetectedEmitter = new Emitter<[number]>({ parameters: [{ valueType: "number" }] });
     this.singleKeyShortcutsEnabledProperty =
       preferences?.singleKeyShortcutsEnabledProperty ??
       new BooleanProperty(dopplerEffectQueryParameters.singleKeyShortcuts);
@@ -301,6 +316,20 @@ export class DopplerEffectModel {
     // Initialize simulation state
     this.simulationTimeProperty = new NumberProperty(0);
     this.observedFrequencyProperty = new NumberProperty(PHYSICS.EMITTED_FREQ);
+    this.arrivingSourceFrequencyProperty = new Property<number | null>(null);
+    this.dopplerShiftProperty = new DerivedProperty(
+      [this.observedFrequencyProperty, this.arrivingSourceFrequencyProperty],
+      (observed, arriving): DopplerShift | null => {
+        if (arriving === null) {
+          return null;
+        }
+        const difference = observed - arriving; // in Hertz (Hz)
+        if (Math.abs(difference) < FREQUENCY_READOUT.SHIFT_TOLERANCE) {
+          return "none";
+        }
+        return difference > 0 ? "higher" : "lower";
+      },
+    );
     this.playProperty = new BooleanProperty(true);
 
     // Create the wave array
@@ -316,6 +345,13 @@ export class DopplerEffectModel {
     );
     this.source = new MovableObject(INITIAL_POSITIONS.SOURCE, this.movementBoundsProperty);
     this.observer = new MovableObject(INITIAL_POSITIONS.OBSERVER, this.movementBoundsProperty);
+
+    // The microphone is kept inside the same region, so it is never hidden or left off screen
+    this.movementBoundsProperty.lazyLink((bounds) => {
+      if (!bounds.containsPoint(this.microphonePositionProperty.value)) {
+        this.microphonePositionProperty.value = bounds.closestPointTo(this.microphonePositionProperty.value);
+      }
+    });
 
     // Link properties for direct access
     this.sourcePositionProperty = this.source.positionProperty;
@@ -380,6 +416,7 @@ export class DopplerEffectModel {
     this.timeSpeedProperty.reset();
     this.simulationTimeProperty.reset();
     this.observedFrequencyProperty.reset();
+    this.arrivingSourceFrequencyProperty.reset();
     this.playProperty.reset();
 
     // Reset microphone properties
@@ -388,7 +425,6 @@ export class DopplerEffectModel {
     if (this.preferences) {
       this.microphoneEnabledProperty.value = this.preferences.microphoneEnabledProperty.value;
     }
-    this.waveDetectedProperty.value = false;
 
     // Reset source and observer (also clears their trail history)
     this.source.reset(INITIAL_POSITIONS.SOURCE);
@@ -452,15 +488,19 @@ export class DopplerEffectModel {
     this.waveGenerator.generateWaves();
 
     // Check for waves at microphone
-    this.waveDetectedProperty.value =
-      this.microphoneEnabledProperty.value &&
-      this.waveGenerator.detectWaveAt(this.microphonePositionProperty.value, currentTime, modelDt);
+    const detectedCount = this.microphoneEnabledProperty.value
+      ? this.waveGenerator.countWavesCrossing(this.microphonePositionProperty.value, modelDt)
+      : 0;
 
     // Calculate Doppler effect and record the waveforms
     this.waveformManager.record(currentTime, this.waveGenerator.getEmittedPhase(), this.updateObservedSignal());
 
-    // Snapshot after emission/detection so rewind restores the exact clock for this frame.
+    // Snapshot after emission so rewind restores the exact clock for this frame.
     this.storeSimulationState();
+
+    if (detectedCount > 0) {
+      this.wavesDetectedEmitter.emit(detectedCount);
+    }
   }
 
   /**
@@ -522,6 +562,8 @@ export class DopplerEffectModel {
     if (oldestState !== undefined) {
       this.waveGenerator.pruneHistory(oldestState.time);
       this.waveformManager.pruneHistory(oldestState.time);
+      this.source.pruneHistory(oldestState.time);
+      this.observer.pruneHistory(oldestState.time);
     }
   }
 
@@ -557,9 +599,10 @@ export class DopplerEffectModel {
     this.soundSpeedProperty.value = state.soundSpeed;
     this.emittedFrequencyProperty.value = state.emittedFrequency;
 
-    // Restore positions and velocities
-    this.sourcePositionProperty.value = state.sourcePosition.copy();
-    this.observerPositionProperty.value = state.observerPosition.copy();
+    // Restore positions and velocities (the bounds may have shrunk since the state was recorded)
+    const bounds = this.movementBoundsProperty.value;
+    this.sourcePositionProperty.value = bounds.closestPointTo(state.sourcePosition);
+    this.observerPositionProperty.value = bounds.closestPointTo(state.observerPosition);
     this.sourceVelocityProperty.value = state.sourceVelocity.copy();
     this.observerVelocityProperty.value = state.observerVelocity.copy();
     this.sourceMovingProperty.value = state.sourceMoving;
@@ -583,6 +626,7 @@ export class DopplerEffectModel {
     // With nothing arriving there is no shift to report, so the observed frequency falls back
     // to the emitted one rather than keeping a stale value from a previous configuration.
     if (signal === null) {
+      this.arrivingSourceFrequencyProperty.value = null;
       this.observedFrequencyProperty.value = this.emittedFrequencyProperty.value;
       return null;
     }
@@ -594,6 +638,7 @@ export class DopplerEffectModel {
       this.observerVelocityProperty.value,
       this.soundSpeedProperty.value,
     );
+    this.arrivingSourceFrequencyProperty.value = signal.wave.sourceFrequency;
     return signal.phase;
   }
 
@@ -606,15 +651,19 @@ export class DopplerEffectModel {
   }
 
   /**
-   * Configure velocity settings for a specific scenario
+   * Put the objects at their starting positions for a scenario and set them moving
    */
-  private configureScenarioVelocities(scenario: Scenario): void {
+  private configureScenario(scenario: Scenario): void {
     const config = SCENARIO_CONFIGS.get(scenario) ?? {
       sourceVelocity: new Vector2(0, 0),
       observerVelocity: new Vector2(0, 0),
       sourceMoving: false,
       observerMoving: false,
     };
+    // Resetting also clears the trails, so no line is drawn from the old positions
+    this.source.reset(config.sourcePosition ?? INITIAL_POSITIONS.SOURCE);
+    this.observer.reset(INITIAL_POSITIONS.OBSERVER);
+
     this.sourceVelocityProperty.value = config.sourceVelocity.copy();
     this.observerVelocityProperty.value = config.observerVelocity.copy();
     this.sourceMovingProperty.value = config.sourceMoving;
@@ -633,13 +682,10 @@ export class DopplerEffectModel {
     this.waveGenerator.reset();
     this.waveformManager.reset(this.simulationTimeProperty.value, this.waveGenerator.getEmittedPhase());
     this.simulationStateHistory = [];
+    this.arrivingSourceFrequencyProperty.value = null;
     this.observedFrequencyProperty.value = this.emittedFrequencyProperty.value;
 
-    // Reset positions (also clears trails, so no line is drawn from the old positions)
-    this.source.reset(INITIAL_POSITIONS.SOURCE);
-    this.observer.reset(INITIAL_POSITIONS.OBSERVER);
-
-    // Configure velocities for the specific scenario
-    this.configureScenarioVelocities(scenario);
+    // Configure positions and velocities for the specific scenario
+    this.configureScenario(scenario);
   }
 }

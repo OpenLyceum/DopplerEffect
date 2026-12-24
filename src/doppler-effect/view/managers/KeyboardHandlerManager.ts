@@ -5,8 +5,9 @@
  */
 
 import { type Property, type TReadOnlyProperty, Vector2 } from "scenerystack";
+import { roundToInterval } from "scenerystack/dot";
 import type { Node, OneKeyStroke } from "scenerystack/scenery";
-import { PHYSICS } from "../../../DopplerEffectConstants.js";
+import { FREQUENCY_STEP, PHYSICS } from "../../../DopplerEffectConstants.js";
 import { Scenario } from "../../model/DopplerEffectModel.js";
 import {
   DopplerEffectHotkeyData,
@@ -17,28 +18,47 @@ import {
 /** Minimal numeric range shape (satisfied by RangeWithValue). */
 type NumericRange = { min: number; max: number };
 
+/** Input types that take no typed characters: sliders, checkboxes, radio buttons and buttons. */
+const NON_TEXT_INPUT_TYPES = ["range", "checkbox", "radio", "button"];
+
 /**
- * Whether keyboard events originating from an editable/text control should be
- * ignored so that global shortcuts don't fire while the user is typing.
+ * Whether the element that has focus uses this key itself, so the sim-wide shortcut must not act
+ * on it as well. This depends on what the element does, not on whether it can be focused:
+ * SceneryStack focuses the screen's title heading at startup, and that uses no keys at all.
  */
-function isEditableTarget(target: EventTarget | null): boolean {
-  const element = target as HTMLElement | null;
-  if (!element) {
+function isKeyOwnedByTarget(target: EventTarget | null, stroke: OneKeyStroke): boolean {
+  if (!(target instanceof HTMLElement)) {
     return false;
   }
-  const tag = element.tagName;
-  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || element.isContentEditable === true;
+  const isArrow = stroke.startsWith("arrow");
+  const isSpace = DopplerEffectHotkeyData.playPause.hasKeyStroke(stroke);
+  const role = target.getAttribute("role");
+
+  // The source, observer and microphone move with the arrow keys and W/A/D.
+  if (role === "application") {
+    return DopplerEffectHotkeyData.move.hasKeyStroke(stroke);
+  }
+  // An open combo box list moves through its options and picks one.
+  if (role === "option" || role === "listbox") {
+    return isArrow || isSpace;
+  }
+  if (target instanceof HTMLInputElement && NON_TEXT_INPUT_TYPES.includes(target.type)) {
+    return (isArrow && (target.type === "range" || target.type === "radio")) || (isSpace && target.type !== "range");
+  }
+  if (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.isContentEditable) {
+    return true;
+  }
+  return target.tagName === "BUTTON" && isSpace;
 }
 
 /**
- * Whether the event targets a focused interactive element (a button, the draggable
- * source/observer, a combo box, …). Such elements own Space and the arrow keys: Space
- * activates a focused button (toggling play here too would cancel out the play/pause
- * button), and a focused source/observer handles arrows through its own keyboard drag.
+ * Whether holding the key down should keep acting. The others are toggles or one-shot actions.
  */
-function isFocusedInteractiveTarget(target: EventTarget | null): boolean {
-  const element = target as HTMLElement | null;
-  return !!element && element !== document.body && element.tabIndex >= 0;
+function isRepeatable(stroke: OneKeyStroke): boolean {
+  return (
+    DopplerEffectHotkeyData.adjustFrequency.hasKeyStroke(stroke) ||
+    DopplerEffectHotkeyData.adjustSoundSpeed.hasKeyStroke(stroke)
+  );
 }
 
 /**
@@ -48,7 +68,8 @@ type KeyboardCallbacks = {
   onSourceSelected: () => void;
   onObserverSelected: () => void;
   onToggleTrails: () => void;
-  onToggleHelp: () => void;
+  onStop: () => void;
+  onShowHelp: () => void;
   onReset: () => void;
   onRestartScenario: () => void;
 };
@@ -140,21 +161,14 @@ export class KeyboardHandlerManager {
       if (!(enabledProperty.value && target.pdomVisible)) {
         return;
       }
-      // Don't hijack keys while the user is typing in an editable control.
       // Leave Ctrl/Cmd/Alt combinations (browser zoom, reload, …) to the browser.
-      if (isEditableTarget(event.target) || event.ctrlKey || event.metaKey || event.altKey) {
+      if (event.ctrlKey || event.metaKey || event.altKey) {
         return;
       }
       // Every shortcut is matched against DopplerEffectHotkeyData (the keyboard-help rows).
-      // A focused button / draggable object keeps Space and the movement keys for itself.
+      // A focused control keeps the keys it uses for itself.
       const stroke = keyStrokeFromKeyboardEvent(event);
-      if (
-        stroke &&
-        !(
-          isFocusedInteractiveTarget(event.target) &&
-          (DopplerEffectHotkeyData.move.hasKeyStroke(stroke) || DopplerEffectHotkeyData.playPause.hasKeyStroke(stroke))
-        )
-      ) {
+      if (stroke && !(event.repeat && !isRepeatable(stroke)) && !isKeyOwnedByTarget(event.target, stroke)) {
         handleKeydown(stroke);
       }
     };
@@ -234,7 +248,7 @@ export class KeyboardHandlerManager {
   }
 
   /**
-   * Handle one-shot action keys: trail toggle, play/pause, reset, help, and microphone
+   * Handle one-shot action keys: stop, trail toggle, play/pause, reset, help, and microphone
    */
   private handleActions(
     key: OneKeyStroke,
@@ -242,14 +256,17 @@ export class KeyboardHandlerManager {
     playProperty: Property<boolean>,
     microphoneEnabledProperty: Property<boolean>,
   ): void {
+    if (DopplerEffectHotkeyData.stop.hasKeyStroke(key)) {
+      callbacks.onStop();
+    }
     if (DopplerEffectHotkeyData.toggleTrails.hasKeyStroke(key)) {
       callbacks.onToggleTrails();
     }
     if (DopplerEffectHotkeyData.reset.hasKeyStroke(key)) {
       callbacks.onReset();
     }
-    if (DopplerEffectHotkeyData.toggleHelp.hasKeyStroke(key)) {
-      callbacks.onToggleHelp();
+    if (DopplerEffectHotkeyData.showHelp.hasKeyStroke(key)) {
+      callbacks.onShowHelp();
     }
     if (DopplerEffectHotkeyData.toggleMicrophone.hasKeyStroke(key)) {
       microphoneEnabledProperty.value = !microphoneEnabledProperty.value;
@@ -298,12 +315,12 @@ export class KeyboardHandlerManager {
     if (DopplerEffectHotkeyData.adjustFrequency.hasKeyStroke(key)) {
       if (key === "plus" || key === "equals") {
         emittedFrequencyProperty.value = clamp(
-          emittedFrequencyProperty.value + PHYSICS.KEYBOARD_FREQUENCY_STEP,
+          roundToInterval(emittedFrequencyProperty.value + FREQUENCY_STEP.FINE, FREQUENCY_STEP.FINE),
           frequencyRange,
         );
       } else if (key === "minus" || key === "shift+minus") {
         emittedFrequencyProperty.value = clamp(
-          emittedFrequencyProperty.value - PHYSICS.KEYBOARD_FREQUENCY_STEP,
+          roundToInterval(emittedFrequencyProperty.value - FREQUENCY_STEP.FINE, FREQUENCY_STEP.FINE),
           frequencyRange,
         );
       }

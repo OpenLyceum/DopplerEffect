@@ -27,7 +27,6 @@ export const PHYSICS = {
   MAX_SPEED_FACTOR: 0.9, // Factor to limit maximum speed relative to sound speed
   KEYBOARD_SPEED: 100, // Speed set by the keyboard movement keys (m/s)
   SCENARIO_SPEED: 100, // Speed of each moving object in the preset scenarios (m/s)
-  KEYBOARD_FREQUENCY_STEP: 0.1, // Emitted-frequency change per +/- key press (Hz)
   KEYBOARD_SOUND_SPEED_STEP: 1.0, // Sound-speed change per , / . key press (m/s)
 } as const;
 
@@ -52,6 +51,8 @@ export const INITIAL_POSITIONS = {
   SOURCE: new Vector2(-1000, 0), // Source starts 1000m left of center (m)
   OBSERVER: new Vector2(1000, 0), // Observer starts 1000m right of center (m)
   MICROPHONE: new Vector2(0, 20), // Microphone starts just above center (m)
+  // The perpendicular scenario starts the source below the line of sight, so that it crosses it (m)
+  PERPENDICULAR_SOURCE: new Vector2(-1000, -1000),
 } as const;
 
 // Time speed constants for simulation
@@ -82,14 +83,26 @@ export const WAVEFORM = {
   GRID_INTERVAL: 0.5, // Model time between the graphs' vertical grid lines (s)
 } as const;
 
+// Emitted-frequency changes, all in hertz (Hz)
+export const FREQUENCY_STEP = {
+  FINE: 0.1, // Slider resolution, arrow buttons, Shift+arrow on the slider, and the +/- keys
+  NORMAL: 0.5, // Arrow key on the slider
+  PAGE: 1, // Page Up / Page Down on the slider
+} as const;
+
+// Frequency readouts and the shift label
+export const FREQUENCY_READOUT = {
+  DECIMAL_PLACES: 1, // Decimals shown for every frequency, in hertz
+  // Smallest difference reported as a Doppler shift (Hz): half the last displayed digit, so the
+  // label never contradicts the readouts and rounding error never counts as a shift.
+  SHIFT_TOLERANCE: 0.05,
+} as const;
+
 /**
  * Trail-related constants
  */
 export const TRAIL = {
-  // Maximum number of points in the trail
-  MAX_POINTS: 100,
-
-  // Maximum age of trail points in seconds
+  // Maximum age of drawn trail points in seconds
   MAX_AGE: 5,
 
   // Interval between trail samples in seconds
@@ -110,5 +123,7 @@ DopplerEffectNamespace.register("DopplerEffectConstants", {
   TIME_SPEED,
   SCALE,
   WAVEFORM,
+  FREQUENCY_STEP,
+  FREQUENCY_READOUT,
   TRAIL,
 });

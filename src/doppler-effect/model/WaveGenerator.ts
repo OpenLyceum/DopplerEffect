@@ -3,12 +3,11 @@ import { roundSymmetric } from "scenerystack/dot";
 import { WAVE } from "../../DopplerEffectConstants.js";
 import type { Wave } from "./Wave.js";
 
-/** Emission phase and cooldown restored with a simulation snapshot. */
+/** Emission phase restored with a simulation snapshot. */
 export type EmissionState = {
   lastWaveTime: number;
   emittedCount: number;
   lastFrequency: number;
-  lastDetectionTime: number;
 };
 
 /**
@@ -38,10 +37,6 @@ export class WaveGenerator {
   private travelDistance: number = 0; // in meters (m)
   // travelDistance at each recorded step, so time reversal restores radii exactly.
   private travelHistory: Array<{ time: number; travel: number }> = [{ time: 0, travel: 0 }];
-
-  // Microphone detection state
-  private lastDetectionTime: number = 0;
-  private static readonly DETECTION_COOLDOWN = 0.01; // seconds between detections
 
   /**
    * Create a new WaveGenerator
@@ -114,13 +109,12 @@ export class WaveGenerator {
     }
   }
 
-  /** Snapshot the phase and microphone cooldown without duplicating wave history. */
+  /** Snapshot the phase without duplicating wave history. */
   public getEmissionState(): EmissionState {
     return {
       lastWaveTime: this.lastWaveTime,
       emittedCount: this.emittedCount,
       lastFrequency: this.lastFrequency,
-      lastDetectionTime: this.lastDetectionTime,
     };
   }
 
@@ -179,39 +173,32 @@ export class WaveGenerator {
   }
 
   /**
-   * Detect whether a wave front passes through a given position during the current step.
+   * Count the wave fronts that pass through a given position during the current step.
    *
    * Rather than checking whether a front is momentarily within a fixed tolerance band
    * (which a fast-expanding front can step right over between frames — e.g. at 343 m/s
    * and 60 fps a front advances ~5.7 m per frame, larger than the detection band), this
    * detects the front *crossing* the position: the front was inside the position last
    * step (radius < distance) and has reached or passed it this step (radius >= distance).
-   * Each front therefore registers exactly once. (A static tolerance band on top of the
-   * sweep made a front sitting just short of the position register on two consecutive
-   * frames, doubling the click.)
-   *
-   * Returns true at most once per DETECTION_COOLDOWN interval.
+   * Each front is therefore counted exactly once, however closely the fronts follow one another.
    * @param position Position to check in meters (m)
-   * @param currentTime Absolute simulation time in seconds (s)
    * @param modelDt Elapsed model time for this step in seconds (s)
+   * @returns Number of fronts that swept across the position
    */
-  public detectWaveAt(position: Vector2, currentTime: number, modelDt: number): boolean {
-    if (currentTime - this.lastDetectionTime < WaveGenerator.DETECTION_COOLDOWN) {
-      return false;
-    }
+  public countWavesCrossing(position: Vector2, modelDt: number): number {
     // Distance the wave front advanced during this step (meters)
     const stepAdvance = modelDt * this.getSoundSpeed();
+    let count = 0;
     for (let i = 0; i < this.waves.length; i++) {
       const wave = this.waves.get(i);
       const distance = position.distance(wave.position);
       const previousRadius = wave.radius - stepAdvance;
       // True if the expanding front swept across the position during this step
       if (previousRadius < distance && distance <= wave.radius) {
-        this.lastDetectionTime = currentTime;
-        return true;
+        count++;
       }
     }
-    return false;
+    return count;
   }
 
   /**
@@ -223,7 +210,6 @@ export class WaveGenerator {
     this.lastWaveTime = this.getSimulationTime();
     this.emittedCount = 0;
     this.lastFrequency = this.getEmittedFrequency();
-    this.lastDetectionTime = this.getSimulationTime();
     this.waves.clear();
     this.waveHistory = [];
     this.travelDistance = 0;
@@ -284,9 +270,6 @@ export class WaveGenerator {
       this.lastWaveTime = emissionState.lastWaveTime;
       this.emittedCount = emissionState.emittedCount;
       this.lastFrequency = emissionState.lastFrequency;
-      this.lastDetectionTime = emissionState.lastDetectionTime;
-    } else {
-      this.lastDetectionTime = Math.min(this.lastDetectionTime, targetTime);
     }
     this.restoreWavesFromHistory(targetTime);
   }

@@ -24,7 +24,7 @@ const SOUND = {
 
 /**
  * Synthesized microphone click. One instance is registered with `soundManager`
- * and `play()` is called each time a wave is detected.
+ * and `play()` is called for each wavefront detected.
  */
 export class Sound extends SoundGenerator {
   public constructor() {
@@ -35,8 +35,9 @@ export class Sound extends SoundGenerator {
   /**
    * Play the click. No-op while sound is muted (`fullyEnabled` is false), so a
    * suspended or disabled audio graph is never touched.
+   * @param delay - time from now until the click starts, in seconds (s)
    */
-  public play(): void {
+  public play(delay = 0): void {
     if (!this.fullyEnabledProperty.value) {
       return;
     }
@@ -48,7 +49,7 @@ export class Sound extends SoundGenerator {
     oscillator.connect(envelope);
     envelope.connect(this.soundSourceDestination);
 
-    const now = this.audioContext.currentTime;
+    const now = this.audioContext.currentTime + delay;
     envelope.gain.setValueAtTime(SOUND.INITIAL_GAIN, now);
     envelope.gain.linearRampToValueAtTime(SOUND.PEAK_GAIN, now + SOUND.ATTACK_TIME);
     envelope.gain.linearRampToValueAtTime(SOUND.FINAL_GAIN, now + SOUND.DECAY_TIME);

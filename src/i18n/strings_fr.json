@@ -6,7 +6,7 @@
   "controls": {
     "values": "Valeurs",
     "velocityArrows": "Flèches de vitesse",
-    "lineOfSight": "Ligne de vue",
+    "lineOfSight": "Ligne de visée",
     "soundSpeed": "Vitesse du son",
     "frequency": "Fréquence",
     "motionTrails": "Trajectoires",
@@ -16,7 +16,7 @@
   "units": {
     "metersPerSecond": "{{value}} m/s",
     "hertz": "{{value}} Hz",
-    "meters": "{{value}}m"
+    "meters": "{{value}} m"
   },
   "graphs": {
     "emittedSound": "Son émis",
@@ -25,7 +25,8 @@
   },
   "shift": {
     "blueshift": "Décalage vers le bleu (son plus aigu)",
-    "redshift": "Décalage vers le rouge (son plus grave)"
+    "redshift": "Décalage vers le rouge (son plus grave)",
+    "noSound": "Aucun son n'a encore atteint l'observateur"
   },
   "help": {
     "sections": {
@@ -38,12 +39,13 @@
     "objectSelection": {
       "selectSource": "Sélectionner l'émetteur",
       "selectObserver": "Sélectionner l'observateur",
-      "moveObject": "Flèches, ou W, A, D : Déplacer l'objet sélectionné"
+      "moveObject": "Flèches, ou W, A, D : Déplacer l'objet sélectionné",
+      "stopObject": "Arrêter l'objet sélectionné"
     },
     "controls": {
       "pauseResume": "Pause/Reprendre",
       "reset": "Réinitialiser",
-      "toggleHelp": "Afficher/Masquer l'aide"
+      "showHelp": "Afficher l'aide clavier"
     },
     "adjust": {
       "frequency": "Ajuster la fréquence émise",
@@ -73,42 +75,46 @@
   "a11y": {
     "sim": {
       "screenSummary": {
-        "playArea": "La zone de jeu montre une source sonore et un observateur que l'on peut déplacer. Des fronts d'onde circulaires se propagent depuis la source, et un graphique affiche les formes d'onde émise et observée.",
+        "playArea": "La zone de jeu montre un émetteur sonore et un observateur que l'on peut déplacer. Des fronts d'onde circulaires se propagent depuis l'émetteur, et un graphique affiche les formes d'onde émise et observée.",
         "controlArea": "Les commandes règlent la fréquence émise et la vitesse du son, choisissent des scénarios prédéfinis, activent les flèches de vitesse, la ligne de visée, les traînées de mouvement, la grille et le microphone, et lisent ou mettent en pause la simulation. Un bouton Tout réinitialiser ramène la simulation à son état initial.",
-        "interactionHint": "Déplacez la source ou l'observateur, ou chargez un scénario, puis observez comment leur mouvement modifie la fréquence observée."
+        "interactionHint": "Déplacez l'émetteur ou l'observateur, ou chargez un scénario, puis observez comment leur mouvement modifie la fréquence observée."
       },
-      "currentDetails": "Fréquence émise {{emitted}} hertz, fréquence observée {{observed}} hertz. La simulation est {{state}}. L'émetteur se déplace à {{sourceSpeed}} mètres par seconde et l'observateur à {{observerSpeed}} mètres par seconde, à {{distance}} mètres l'un de l'autre.",
+      "currentDetails": "Fréquence émise {{emitted}} hertz. {{observedStatus}} La simulation est {{state}}. L'émetteur se déplace à {{sourceSpeed}} mètres par seconde et l'observateur à {{observerSpeed}} mètres par seconde, à {{distance}} mètres l'un de l'autre.",
+      "observedStatus": {
+        "noSound": "Aucun son n'a encore atteint l'observateur.",
+        "noShift": "Fréquence observée {{observed}} hertz, sans décalage Doppler.",
+        "higher": "Fréquence observée {{observed}} hertz, décalée vers le bleu, son plus aigu.",
+        "lower": "Fréquence observée {{observed}} hertz, décalée vers le rouge, son plus grave."
+      },
       "playingLabel": "en cours",
       "pausedLabel": "en pause",
       "controls": {
-        "soundSource": "Source sonore",
+        "soundSource": "Émetteur sonore",
         "observer": "Observateur",
+        "objectHelp": "Les flèches mettent l'objet en mouvement à vitesse constante, et il continue après le relâchement de la touche. Appuyez sur X pour l'arrêter.",
         "scenarioSelector": "Sélecteur de scénario",
         "microphone": "Microphone — faites glisser pour le repositionner",
-        "grid": "Lignes de la grille indiquant l'échelle des distances",
-        "frequencyGraphs": "Graphiques de fréquence",
-        "statusInformation": "Informations d'état",
-        "controlPanel": "Panneau de commande",
+        "microphoneHelp": "Les flèches déplacent le microphone. Il émet un clic au passage de chaque front d'onde.",
         "resetSimulation": "Réinitialiser la simulation",
-        "scaleMark": "Repère d'échelle indiquant 1000 mètres",
         "simulationSpeed": "Commande de vitesse de simulation",
-        "keyboardShortcuts": "Aide sur les raccourcis clavier",
         "playPauseStart": "Lecture",
         "playPauseEnd": "Pause",
         "stepForward": "Avancer d'un pas",
         "stepBackward": "Reculer d'un pas",
-        "soundSpeed": "Vitesse du son",
         "soundSpeedHelp": "Réglez la vitesse de propagation des ondes sonores.",
         "emittedFrequency": "Fréquence émise",
-        "emittedFrequencyHelp": "Réglez la fréquence de la source sonore.",
+        "emittedFrequencyHelp": "Réglez la fréquence de l'émetteur sonore.",
         "restartScenario": "Recommencer le scénario"
       },
       "responses": {
-        "scenarioChanged": "Scénario changé pour {{scenario}}. Fréquence observée {{observed}} hertz.",
+        "scenarioChanged": "Scénario changé pour {{scenario}}.",
+        "soundArrived": "Le son a atteint l'observateur. {{observedStatus}}",
         "simulationPlaying": "Simulation en cours.",
         "simulationPaused": "Simulation en pause.",
-        "sourceSelected": "Source sonore sélectionnée.",
+        "sourceSelected": "Émetteur sélectionné.",
         "observerSelected": "Observateur sélectionné.",
+        "sourceStopped": "Émetteur arrêté.",
+        "observerStopped": "Observateur arrêté.",
         "microphoneEnabled": "Microphone activé.",
         "microphoneDisabled": "Microphone désactivé."
       },
@@ -116,12 +122,13 @@
         "objectSelection": {
           "selectSource": "Appuyez sur la touche S pour sélectionner l'émetteur sonore, puis déplacez-le avec les flèches.",
           "selectObserver": "Appuyez sur la touche O pour sélectionner l'observateur, puis déplacez-le avec les flèches.",
-          "moveObject": "Utilisez les flèches pour déplacer l'objet sélectionné dans n'importe quelle direction. W, A et D le déplacent aussi vers le haut, la gauche et la droite ; S sélectionne l'émetteur, utilisez donc la flèche bas pour descendre."
+          "moveObject": "Utilisez les flèches pour déplacer l'objet sélectionné dans n'importe quelle direction. W, A et D le déplacent aussi vers le haut, la gauche et la droite ; S sélectionne l'émetteur, utilisez donc la flèche bas pour descendre.",
+          "stopObject": "Appuyez sur la touche X pour arrêter l'objet sélectionné."
         },
         "controls": {
           "pauseResume": "Appuyez sur Espace pour mettre en pause ou reprendre la simulation.",
           "reset": "Appuyez sur la touche R pour réinitialiser toute la simulation à son état initial.",
-          "toggleHelp": "Appuyez sur la touche H pour afficher ou masquer cette boîte de dialogue d'aide."
+          "showHelp": "Appuyez sur la touche H pour ouvrir la boîte de dialogue des raccourcis clavier. Appuyez sur Échap pour la fermer."
         },
         "adjust": {
           "frequency": "Appuyez sur + ou - pour augmenter ou diminuer la fréquence du son émis.",

@@ -11,7 +11,7 @@
  * `fromHotkeyData` without an icon would throw when the dialog opens.
  */
 
-import type { Node, TColor } from "scenerystack/scenery";
+import type { Node } from "scenerystack/scenery";
 import {
   BasicActionsKeyboardHelpSection,
   ComboBoxKeyboardHelpSection,
@@ -27,102 +27,60 @@ import {
 import { StringManager } from "../../i18n/StringManager.js";
 import { DopplerEffectHotkeyData } from "./DopplerEffectHotkeyData.js";
 
-type SectionChrome = {
-  textMaxWidth?: number;
-  headingFill?: TColor;
-  labelFill?: TColor;
-};
-
-function helpRow(
-  hotkeyData: (typeof DopplerEffectHotkeyData)[keyof typeof DopplerEffectHotkeyData],
-  icon?: Node,
-  labelFill?: TColor,
-) {
-  return KeyboardHelpSectionRow.fromHotkeyData(hotkeyData, {
-    ...(icon ? { icon } : {}),
-    ...(labelFill ? { labelWithIconOptions: { labelOptions: { fill: labelFill } } } : {}),
-  });
+function helpRow(hotkeyData: (typeof DopplerEffectHotkeyData)[keyof typeof DopplerEffectHotkeyData], icon?: Node) {
+  return KeyboardHelpSectionRow.fromHotkeyData(hotkeyData, icon ? { icon } : {});
 }
 
 /**
- * The custom help sections, shared by the navigation-bar dialog and the in-sim
- * shortcuts panel so both render the same HotkeyData.
+ * The help sections that come before the stock control sections.
  */
-export function createDopplerEffectKeyboardHelpSections(chrome?: SectionChrome): {
+function createDopplerEffectKeyboardHelpSections(): {
   left: KeyboardHelpSection[];
   right: KeyboardHelpSection[];
 } {
   const strings = StringManager.getInstance().getHelpStrings();
-  const labelFill = chrome?.labelFill;
-  const sectionOptions = {
-    ...(chrome?.textMaxWidth !== undefined ? { textMaxWidth: chrome.textMaxWidth } : {}),
-    ...(chrome?.headingFill ? { headingOptions: { fill: chrome.headingFill } } : {}),
-  };
 
-  const navigationSection = new KeyboardHelpSection(
-    strings.sections.navigationStringProperty,
-    [
-      helpRow(DopplerEffectHotkeyData.selectSource, undefined, labelFill),
-      // "o" is a real shortcut but has no entry in KeyboardHelpIconFactory.
-      helpRow(DopplerEffectHotkeyData.selectObserver, new LetterKeyNode("O"), labelFill),
-      helpRow(DopplerEffectHotkeyData.move, undefined, labelFill),
-    ],
-    sectionOptions,
-  );
+  const navigationSection = new KeyboardHelpSection(strings.sections.navigationStringProperty, [
+    helpRow(DopplerEffectHotkeyData.selectSource),
+    // "o" is a real shortcut but has no entry in KeyboardHelpIconFactory.
+    helpRow(DopplerEffectHotkeyData.selectObserver, new LetterKeyNode("O")),
+    helpRow(DopplerEffectHotkeyData.move),
+    helpRow(DopplerEffectHotkeyData.stop, new LetterKeyNode("X")),
+  ]);
 
-  const adjustmentSection = new KeyboardHelpSection(
-    strings.sections.parameterAdjustmentStringProperty,
-    [
-      helpRow(
-        DopplerEffectHotkeyData.adjustFrequency,
-        KeyboardHelpIconFactory.iconToIcon(new LetterKeyNode("+"), new LetterKeyNode("-")),
-        labelFill,
-      ),
-      helpRow(
-        DopplerEffectHotkeyData.adjustSoundSpeed,
-        KeyboardHelpIconFactory.iconToIcon(new LetterKeyNode(","), new LetterKeyNode(".")),
-        labelFill,
-      ),
-    ],
-    sectionOptions,
-  );
+  const adjustmentSection = new KeyboardHelpSection(strings.sections.parameterAdjustmentStringProperty, [
+    helpRow(
+      DopplerEffectHotkeyData.adjustFrequency,
+      KeyboardHelpIconFactory.iconToIcon(new LetterKeyNode("+"), new LetterKeyNode("-")),
+    ),
+    helpRow(
+      DopplerEffectHotkeyData.adjustSoundSpeed,
+      KeyboardHelpIconFactory.iconToIcon(new LetterKeyNode(","), new LetterKeyNode(".")),
+    ),
+  ]);
 
-  const scenariosSection = new KeyboardHelpSection(
-    strings.sections.scenariosStringProperty,
-    [
-      helpRow(
-        DopplerEffectHotkeyData.scenarios,
-        KeyboardHelpIconFactory.iconToIcon(new LetterKeyNode("0"), new LetterKeyNode("6")),
-        labelFill,
-      ),
-    ],
-    sectionOptions,
-  );
+  const scenariosSection = new KeyboardHelpSection(strings.sections.scenariosStringProperty, [
+    helpRow(
+      DopplerEffectHotkeyData.scenarios,
+      KeyboardHelpIconFactory.iconToIcon(new LetterKeyNode("0"), new LetterKeyNode("6")),
+    ),
+  ]);
 
-  const simulationControlsSection = new KeyboardHelpSection(
-    strings.sections.simulationControlsStringProperty,
-    [
-      helpRow(DopplerEffectHotkeyData.playPause, TextKeyNode.space(), labelFill),
-      // "r" is a real shortcut but has no entry in KeyboardHelpIconFactory.
-      helpRow(DopplerEffectHotkeyData.reset, new LetterKeyNode("R"), labelFill),
-    ],
-    sectionOptions,
-  );
+  const simulationControlsSection = new KeyboardHelpSection(strings.sections.simulationControlsStringProperty, [
+    helpRow(DopplerEffectHotkeyData.playPause, TextKeyNode.space()),
+    // "r" is a real shortcut but has no entry in KeyboardHelpIconFactory.
+    helpRow(DopplerEffectHotkeyData.reset, new LetterKeyNode("R")),
+  ]);
 
-  const visibilitySection = new KeyboardHelpSection(
-    strings.sections.visibilityOptionsStringProperty,
-    [
-      // "t" is a real shortcut but has no entry in KeyboardHelpIconFactory.
-      helpRow(DopplerEffectHotkeyData.toggleTrails, new LetterKeyNode("T"), labelFill),
-      helpRow(DopplerEffectHotkeyData.toggleMicrophone, undefined, labelFill),
-      helpRow(DopplerEffectHotkeyData.toggleHelp, undefined, labelFill),
-    ],
-    sectionOptions,
-  );
+  const visibilitySection = new KeyboardHelpSection(strings.sections.visibilityOptionsStringProperty, [
+    // "t" is a real shortcut but has no entry in KeyboardHelpIconFactory.
+    helpRow(DopplerEffectHotkeyData.toggleTrails, new LetterKeyNode("T")),
+    helpRow(DopplerEffectHotkeyData.toggleMicrophone),
+    helpRow(DopplerEffectHotkeyData.showHelp),
+  ]);
 
   const basicActionsSection = new BasicActionsKeyboardHelpSection({
     withCheckboxContent: true,
-    ...sectionOptions,
   });
 
   return {
@@ -138,8 +96,7 @@ export class DopplerEffectKeyboardHelpContent extends TwoColumnKeyboardHelpConte
     // Align the sim's own right-column sections (not the standard basic-actions one)
     KeyboardHelpSection.alignHelpSectionIcons(right.slice(0, -1));
 
-    // The dialog also documents the stock controls the in-sim overlay leaves out:
-    // the speed-of-sound and frequency sliders, the scenario combo box, and the
+    // Then the stock controls: the speed-of-sound and frequency sliders, the scenario combo box, and the
     // TimeControlNode's play/pause button, which binds the global Alt+K toggle
     // alongside the sim's own Space shortcut.
     left.push(new SliderControlsKeyboardHelpSection());

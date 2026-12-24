@@ -15,10 +15,12 @@ import {
   Rectangle,
   RichDragListener,
   Shape,
+  type TReadOnlyEmitter,
   type TReadOnlyProperty,
   type Vector2,
 } from "scenerystack";
 import { stepTimer, type TimerListener } from "scenerystack/axon";
+import { AccessibleInteractiveOptions } from "scenerystack/scenery-phet";
 import DopplerEffectColors from "../../../DopplerEffectColors.js";
 import { StringManager } from "../../../i18n/StringManager.js";
 import { Sound } from "../utils/Sound.js";
@@ -48,6 +50,7 @@ const MICROPHONE = {
 
   // Timing constants
   DETECTION_FLASH_DURATION: 100, // milliseconds
+  CLICK_SPACING: 0.008, // seconds between the clicks of fronts that pass in the same frame
 
   // colorProperties
   bodyColorProperty: DopplerEffectColors.microphoneBodyColorProperty,
@@ -59,12 +62,12 @@ const MICROPHONE = {
 
 /**
  * MicrophoneNode that can be positioned within the simulation and
- * plays a sound when a wave passes through it
+ * plays a sound when a wave passes through it. The node's origin is the center of the head,
+ * and sits on the model position, so the head is exactly where fronts are detected.
  */
 export class MicrophoneNode extends Node {
   private readonly modelViewTransform: ModelViewTransform2;
   private readonly microphonePositionProperty: Property<Vector2>;
-  private readonly waveDetectedProperty: Property<boolean>;
   // Microphone visual elements
   private readonly detectionRing: Circle;
   private readonly clickSound: Sound;
@@ -77,26 +80,26 @@ export class MicrophoneNode extends Node {
    *
    * @param modelViewTransform - Transform between model and view coordinates
    * @param microphonePositionProperty - Property to track microphone position in model coordinates
-   * @param waveDetectedProperty - Property that indicates when a wave passes through the microphone
+   * @param wavesDetectedEmitter - Emits when fronts pass through the microphone, with how many did
    * @param dragBoundsProperty - Property that defines the allowed drag bounds
    */
   constructor(
     modelViewTransform: ModelViewTransform2,
     microphonePositionProperty: Property<Vector2>,
-    waveDetectedProperty: Property<boolean>,
+    wavesDetectedEmitter: TReadOnlyEmitter<[number]>,
     dragBoundsProperty: TReadOnlyProperty<Bounds2>,
   ) {
+    const a11yControls = StringManager.getInstance().getA11yStrings().sim.controls;
     super({
+      ...AccessibleInteractiveOptions,
       cursor: "pointer",
-      tagName: "div",
-      focusable: true,
       focusHighlight: Shape.circle(0, 0, MICROPHONE.DETECTION_RING_RADIUS + 4),
-      accessibleName: StringManager.getInstance().getA11yStrings().sim.controls.microphoneStringProperty,
+      accessibleName: a11yControls.microphoneStringProperty,
+      accessibleHelpText: a11yControls.microphoneHelpStringProperty,
     });
 
     this.modelViewTransform = modelViewTransform;
     this.microphonePositionProperty = microphonePositionProperty;
-    this.waveDetectedProperty = waveDetectedProperty;
 
     // Create microphone body - a circle with stem
     const micBody = new Circle(MICROPHONE.BODY_RADIUS, {
@@ -165,7 +168,7 @@ export class MicrophoneNode extends Node {
     this.clickSound = new Sound();
 
     // Position microphone at initial position
-    this.center = this.modelViewTransform.modelToViewPosition(this.microphonePositionProperty.value);
+    this.updatePosition();
 
     // Pointer + keyboard drag via one RichDragListener (model coords via transform).
     this.addInputListener(
@@ -186,37 +189,36 @@ export class MicrophoneNode extends Node {
     this.microphonePositionProperty.lazyLink(this.updatePosition.bind(this));
 
     // Add listener for wave detection
-    this.waveDetectedProperty.lazyLink(this.handleWaveDetection.bind(this));
+    wavesDetectedEmitter.addListener(this.handleWaveDetection.bind(this));
   }
 
   /**
    * Handle wave detection events
-   * @param detected - Whether a wave was detected
+   * @param count - Number of fronts that passed in this step; each one clicks
    */
-  private handleWaveDetection(detected: boolean): void {
-    if (detected) {
-      // Show detection ring
-      this.detectionRing.visible = true;
+  private handleWaveDetection(count: number): void {
+    // Show detection ring
+    this.detectionRing.visible = true;
 
-      // Play click sound
-      this.clickSound.play();
-
-      // Hide ring after a short delay. stepTimer (not window.setTimeout) is driven by the
-      // sim's animation loop, so the callback runs in step with rendering.
-      if (this.hideRingTimeout) {
-        stepTimer.clearTimeout(this.hideRingTimeout);
-      }
-      this.hideRingTimeout = stepTimer.setTimeout(() => {
-        this.hideRingTimeout = null;
-        this.detectionRing.visible = false;
-      }, MICROPHONE.DETECTION_FLASH_DURATION);
+    for (let i = 0; i < count; i++) {
+      this.clickSound.play(i * MICROPHONE.CLICK_SPACING);
     }
+
+    // Hide ring after a short delay. stepTimer (not window.setTimeout) is driven by the
+    // sim's animation loop, so the callback runs in step with rendering.
+    if (this.hideRingTimeout) {
+      stepTimer.clearTimeout(this.hideRingTimeout);
+    }
+    this.hideRingTimeout = stepTimer.setTimeout(() => {
+      this.hideRingTimeout = null;
+      this.detectionRing.visible = false;
+    }, MICROPHONE.DETECTION_FLASH_DURATION);
   }
 
   /**
    * Update the microphone position based on the model property
    */
   private updatePosition(): void {
-    this.center = this.modelViewTransform.modelToViewPosition(this.microphonePositionProperty.value);
+    this.translation = this.modelViewTransform.modelToViewPosition(this.microphonePositionProperty.value);
   }
 }

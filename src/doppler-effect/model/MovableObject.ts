@@ -36,6 +36,14 @@ export class MovableObject {
     this.positionProperty = new Property<Vector2>(initialPosition); // in meters (m)
     this.velocityProperty = new Property<Vector2>(new Vector2(0, 0)); // in meters per second (m/s)
     this.movingProperty = new BooleanProperty(false);
+
+    // Shrinking the bounds (a narrower window) brings an object left outside them back in,
+    // whether or not it is moving.
+    boundsProperty.lazyLink((bounds) => {
+      if (!bounds.containsPoint(this.positionProperty.value)) {
+        this.positionProperty.value = bounds.closestPointTo(this.positionProperty.value);
+      }
+    });
   }
 
   /**
@@ -81,34 +89,28 @@ export class MovableObject {
 
       // Update last sample time
       this.lastTrailSampleTime = currentTime;
-
-      // Remove old positions based on age
-      this.prunePositionHistory(currentTime);
     }
   }
 
   /**
-   * Remove old positions from history that exceed the maximum age or count
-   * @param currentTime Current simulation time in seconds (s)
+   * Drop positions that no restorable time can show any more.
+   * @param earliestRestorableTime Oldest time time-reversal can return to, in seconds (s)
    */
-  private prunePositionHistory(currentTime: number): void {
-    const maxAge = currentTime - TRAIL.MAX_AGE;
-
-    // Prune trail
-    while (
-      this.positionHistory.length > TRAIL.MAX_POINTS ||
-      (this.positionHistory[0] !== undefined && this.positionHistory[0].timestamp < maxAge)
-    ) {
+  public pruneHistory(earliestRestorableTime: number): void {
+    const cutoff = earliestRestorableTime - TRAIL.MAX_AGE; // in seconds (s)
+    while (this.positionHistory[0] !== undefined && this.positionHistory[0].timestamp < cutoff) {
       this.positionHistory.shift();
     }
   }
 
   /**
-   * Get the position history for trail visualization
-   * @returns Array of position history points
+   * Get the recent position history for trail visualization
+   * @param currentTime Current simulation time in seconds (s)
+   * @returns Position history points no older than TRAIL.MAX_AGE, oldest first
    */
-  public getTrailPoints(): PositionHistoryPoint[] {
-    return this.positionHistory;
+  public getTrailPoints(currentTime: number): PositionHistoryPoint[] {
+    const cutoff = currentTime - TRAIL.MAX_AGE; // in seconds (s)
+    return this.positionHistory.filter((point) => point.timestamp >= cutoff);
   }
 
   /**

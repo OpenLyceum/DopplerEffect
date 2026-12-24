@@ -47,6 +47,14 @@ export const DopplerEffectHotkeyData = {
     keyboardHelpDialogPDOMLabelStringProperty: keyboardHelp.objectSelection.moveObjectStringProperty,
   }),
 
+  stop: new HotkeyData({
+    keys: ["x"],
+    repoName: REPO_NAME,
+    global: true,
+    keyboardHelpDialogLabelStringProperty: strings.objectSelection.stopObjectStringProperty,
+    keyboardHelpDialogPDOMLabelStringProperty: keyboardHelp.objectSelection.stopObjectStringProperty,
+  }),
+
   adjustFrequency: new HotkeyData({
     keys: ["plus", "equals", "minus", "shift+minus"],
     repoName: REPO_NAME,
@@ -103,12 +111,12 @@ export const DopplerEffectHotkeyData = {
     keyboardHelpDialogPDOMLabelStringProperty: keyboardHelp.controls.resetStringProperty,
   }),
 
-  toggleHelp: new HotkeyData({
+  showHelp: new HotkeyData({
     keys: ["h"],
     repoName: REPO_NAME,
     global: true,
-    keyboardHelpDialogLabelStringProperty: strings.controls.toggleHelpStringProperty,
-    keyboardHelpDialogPDOMLabelStringProperty: keyboardHelp.controls.toggleHelpStringProperty,
+    keyboardHelpDialogLabelStringProperty: strings.controls.showHelpStringProperty,
+    keyboardHelpDialogPDOMLabelStringProperty: keyboardHelp.controls.showHelpStringProperty,
   }),
 } as const;
 
@@ -129,6 +137,8 @@ const EVENT_KEY_TO_STROKE: Record<string, OneKeyStroke> = {
   H: "h",
   r: "r",
   R: "r",
+  x: "x",
+  X: "x",
   " ": "space",
   a: "a",
   A: "a",
